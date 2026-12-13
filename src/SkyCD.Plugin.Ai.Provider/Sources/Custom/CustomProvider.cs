@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Custom;
 
+[AiProviderRegistration(80)]
 internal sealed class CustomProvider : IAiProvider
 {
     public string Id => "custom";

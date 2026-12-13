@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.LlamaCpp;
 
+[AiProviderRegistration(30)]
 internal sealed class LlamaCppProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),

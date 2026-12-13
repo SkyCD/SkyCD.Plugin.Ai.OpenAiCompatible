@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.LocalAI;
 
+[AiProviderRegistration(60)]
 internal sealed class LocalAIProvider : IAiProvider
 {
     public string Id => "localai";

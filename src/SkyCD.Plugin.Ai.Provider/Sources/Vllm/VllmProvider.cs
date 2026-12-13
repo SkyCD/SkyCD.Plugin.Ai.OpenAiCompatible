@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Vllm;
 
+[AiProviderRegistration(70)]
 internal sealed class VllmProvider : IAiProvider
 {
     public string Id => "vllm";

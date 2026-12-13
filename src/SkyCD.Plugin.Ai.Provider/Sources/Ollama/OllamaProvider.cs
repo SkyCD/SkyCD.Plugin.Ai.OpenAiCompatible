@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Ollama;
 
+[AiProviderRegistration(10)]
 internal sealed class OllamaProvider : IAiProvider
 {
     private static string? AssetName => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),

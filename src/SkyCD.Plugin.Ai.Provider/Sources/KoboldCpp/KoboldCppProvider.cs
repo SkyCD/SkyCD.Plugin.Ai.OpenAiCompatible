@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.KoboldCpp;
 
+[AiProviderRegistration(40)]
 internal sealed class KoboldCppProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),

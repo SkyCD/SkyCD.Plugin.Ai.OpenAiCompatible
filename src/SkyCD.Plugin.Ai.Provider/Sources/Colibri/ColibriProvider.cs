@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Colibri;
 
+[AiProviderRegistration(20)]
 internal sealed class ColibriProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),

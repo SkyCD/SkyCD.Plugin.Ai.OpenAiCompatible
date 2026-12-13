@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Jan;
 
+[AiProviderRegistration(50)]
 internal sealed class JanProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsLinux(), OperatingSystem.IsMacOS(),

@@ -2,14 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SkyCD.Plugin.Ai.Provider.Sources;
-using SkyCD.Plugin.Ai.Provider.Sources.Custom;
-using SkyCD.Plugin.Ai.Provider.Sources.Vllm;
-using SkyCD.Plugin.Ai.Provider.Sources.LocalAI;
-using SkyCD.Plugin.Ai.Provider.Sources.Jan;
-using SkyCD.Plugin.Ai.Provider.Sources.KoboldCpp;
-using SkyCD.Plugin.Ai.Provider.Sources.LlamaCpp;
-using SkyCD.Plugin.Ai.Provider.Sources.Colibri;
-using SkyCD.Plugin.Ai.Provider.Sources.Ollama;
 
 namespace SkyCD.Plugin.Ai.Provider.Models;
 
@@ -18,20 +10,8 @@ public static class AiProviderCatalog
 {
     public const string EndpointPath = "/v1";
 
-    private static IReadOnlyList<IAiProvider> Definitions { get; } =
-    [
-        new OllamaProvider(),
-        new ColibriProvider(),
-        new LlamaCppProvider(),
-        new KoboldCppProvider(),
-        new JanProvider(),
-        new LocalAIProvider(),
-        new VllmProvider(),
-        new CustomProvider()
-    ];
-
     public static IReadOnlyList<AiProviderChoice> Providers { get; } =
-        Array.AsReadOnly(Definitions.Select(provider => new AiProviderChoice(
+        Array.AsReadOnly(AiProviderContainer.Providers.Select(provider => new AiProviderChoice(
             Id: provider.Id,
             Name: provider.Name,
             Protocol: provider.DefaultProtocol,
@@ -45,7 +25,7 @@ public static class AiProviderCatalog
             Monogram: provider.Monogram)).ToArray());
 
     internal static IAiProvider? FindDefinition(AiProviderChoice? choice) =>
-        Definitions.FirstOrDefault(provider => provider.Id == choice?.Id);
+        AiProviderContainer.Providers.FirstOrDefault(provider => provider.Id == choice?.Id);
 
     public static AiProviderChoice Default => Providers[0];
 
