@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using SkyCD.Plugin.Ai.Provider.Models;
 
@@ -20,4 +21,16 @@ internal sealed class JanProvider : IAiProvider
 
     public IProviderInstaller? Installer { get; } =
         AssetSuffix is { } asset ? new ReleaseInstaller("jan", "janhq/jan", asset) : null;
+
+    public ProviderInstallationInfo? FindSystemInstallation()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string[] paths = OperatingSystem.IsMacOS()
+            ? ["/Applications/Jan.app/Contents/MacOS/Jan", Path.Combine(home, "Applications/Jan.app/Contents/MacOS/Jan")]
+            : OperatingSystem.IsWindows()
+                ? [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Jan", "jan.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Jan", "jan.exe")]
+                : [];
+        return ProviderDetection.FindSystemExecutable(["jan", "Jan"], paths);
+    }
 }

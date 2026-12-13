@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO;
 using System.IO.Compression;
@@ -20,6 +21,16 @@ internal sealed class ReleaseInstaller(string providerId, string repository, str
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2) };
 
     public string Name => "GitHub Releases";
+
+    public Task<IReadOnlyList<ProviderInstallationInfo>> DetectAsync(string root, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var location = Path.Combine(root, providerId);
+        IReadOnlyList<ProviderInstallationInfo> installations = Directory.Exists(location)
+            ? [new(ProviderInstallationKind.Managed, location)]
+            : [];
+        return Task.FromResult(installations);
+    }
 
     public async Task<int> RunAsync(ProviderOperation operation, string root, CancellationToken cancellationToken)
     {

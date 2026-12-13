@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Provider.Models;
@@ -11,6 +12,11 @@ internal interface IAiProvider
     IProviderInstaller? Installer => null;
     string? InstallerName => Installer?.Name;
     (string Command, string Arguments)? ServerCommand => null;
+
+    ProviderInstallationInfo? FindSystemInstallation() => null;
+
+    Task<IReadOnlyList<ProviderInstallationInfo>> DetectAsync(string root, CancellationToken cancellationToken) =>
+        ProviderInstallation.DetectAsync(this, root, cancellationToken);
 
     Task<int> InstallAsync(string root, CancellationToken cancellationToken) =>
         ProviderInstallation.RunAsync(Installer, ProviderOperation.Install, root, cancellationToken);

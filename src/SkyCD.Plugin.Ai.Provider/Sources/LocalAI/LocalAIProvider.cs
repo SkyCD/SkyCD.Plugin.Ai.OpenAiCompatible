@@ -12,4 +12,7 @@ internal sealed class LocalAIProvider : IAiProvider
 
     public IProviderInstaller? Installer { get; } =
         new DockerInstaller("localai/localai:latest");
+
+    public ProviderInstallationInfo? FindSystemInstallation() =>
+        ProviderDetection.FindSystemExecutable(["local-ai", "localai"]);
 }

@@ -6,7 +6,7 @@ Build with .NET 10 and SkyCD `main` checked out at .host/SkyCD. Run dotnet test 
 
 ## Local provider installation
 
-Open **Options → AI → AI provider** and select a provider to see its installation source and available actions.
+Open **Options → AI → AI provider** and select a provider to see its installation source and available actions. **Detect** checks for SkyCD-managed copies, executables on PATH and in known application folders, and matching Docker containers or images. It reports configuration when available, such as Ollama’s host setting in the current environment or Docker port mappings.
 
 - **Ollama, llama.cpp, Colibri, KoboldCpp, and Jan** use verified upstream releases extracted into a SkyCD-managed folder on supported platforms. The installation location appears after a successful operation.
 - Ollama ships standalone archives for Windows, Linux, and macOS. **Start server** prefers the copy installed by SkyCD. Ollama's model directory is separate from the managed application files.

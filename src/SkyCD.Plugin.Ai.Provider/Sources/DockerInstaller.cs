@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,9 @@ namespace SkyCD.Plugin.Ai.Provider.Sources;
 internal sealed class DockerInstaller(string image) : IProviderInstaller
 {
     public string Name => "Docker";
+
+    public Task<IReadOnlyList<ProviderInstallationInfo>> DetectAsync(string root, CancellationToken cancellationToken) =>
+        DockerDetection.DetectAsync(image, cancellationToken);
 
     public async Task<int> RunAsync(ProviderOperation operation, string root, CancellationToken cancellationToken)
     {

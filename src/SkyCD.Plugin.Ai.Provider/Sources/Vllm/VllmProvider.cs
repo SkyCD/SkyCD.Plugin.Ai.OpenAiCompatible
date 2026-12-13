@@ -12,4 +12,7 @@ internal sealed class VllmProvider : IAiProvider
 
     public IProviderInstaller? Installer { get; } =
         new DockerInstaller("vllm/vllm-openai:latest");
+
+    public ProviderInstallationInfo? FindSystemInstallation() =>
+        ProviderDetection.FindSystemExecutable(["vllm"]);
 }

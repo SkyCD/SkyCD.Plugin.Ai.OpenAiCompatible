@@ -25,4 +25,7 @@ internal sealed class LlamaCppProvider : IAiProvider
 
     public IProviderInstaller? Installer { get; } =
         AssetSuffix is { } asset ? new ReleaseInstaller("llamacpp", "ggml-org/llama.cpp", asset, followNightlyTag: true) : null;
+
+    public ProviderInstallationInfo? FindSystemInstallation() =>
+        ProviderDetection.FindSystemExecutable(["llama-server"]);
 }

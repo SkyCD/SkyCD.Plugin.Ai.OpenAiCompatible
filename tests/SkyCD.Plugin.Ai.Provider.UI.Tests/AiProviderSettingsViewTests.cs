@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -156,9 +157,9 @@ public sealed class AiProviderSettingsViewTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData("en", "Install", "Update", "Uninstall")]
-    [InlineData("lt", "Įdiegti", "Atnaujinti", "Pašalinti")]
-    public void InstallationActionsFollowProviderSelection(string culture, string install, string update, string uninstall)
+    [InlineData("en", "Detect", "Install", "Update", "Uninstall")]
+    [InlineData("lt", "Aptikti", "Įdiegti", "Atnaujinti", "Pašalinti")]
+    public void InstallationActionsFollowProviderSelection(string culture, string detect, string install, string update, string uninstall)
     {
         using var viewModel = CreatePageViewModel();
         var view = new AiProviderSettingsView(viewModel);
@@ -169,11 +170,11 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         try
         {
-            var actions = new[] { "InstallProviderButton", "UpdateProviderButton", "UninstallProviderButton" }
+            var actions = new[] { "DetectProviderButton", "InstallProviderButton", "UpdateProviderButton", "UninstallProviderButton" }
                 .Select(name => Assert.IsType<Button>(view.FindControl<Button>(name))).ToArray();
             Assert.All(actions, action => Assert.True(action.IsEffectivelyVisible));
             Assert.All(actions, action => Assert.True(action.IsEffectivelyEnabled));
-            Assert.Equal(new[] { install, update, uninstall }, actions.Select(action => action.Content as string));
+            Assert.Equal(new[] { detect, install, update, uninstall }, actions.Select(action => action.Content as string));
             Assert.All(actions, action =>
             {
                 var point = action.TranslatePoint(new Point(action.Bounds.Width, 0), window)!.Value;
@@ -193,6 +194,26 @@ public sealed class AiProviderSettingsViewTests : IDisposable
             window.Close();
             LocalizationService.Current.SetCulture(previousCulture);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task DetectProviderReportsManagedInstallationWithoutChangingConnection()
+    {
+        var plugin = new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json"));
+        var location = Directory.CreateDirectory(Path.Combine(plugin.ProviderInstallRoot, "ollama")).FullName;
+        using var viewModel = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>())
+        {
+            AiProviderAddress = "127.0.0.2",
+            AiProviderPort = 12345,
+            AiProviderApiKey = "test-key"
+        };
+
+        await viewModel.DetectProviderCommand.ExecuteAsync(null);
+
+        Assert.Contains(location, viewModel.ProviderInstallStatus, StringComparison.Ordinal);
+        Assert.Equal("127.0.0.2", viewModel.AiProviderAddress);
+        Assert.Equal(12345, viewModel.AiProviderPort);
+        Assert.Equal("test-key", viewModel.AiProviderApiKey);
     }
 
     [AvaloniaFact]

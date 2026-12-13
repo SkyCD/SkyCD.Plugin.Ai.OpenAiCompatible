@@ -25,4 +25,7 @@ internal sealed class ColibriProvider : IAiProvider
         AssetSuffix is { } asset ? new ReleaseInstaller("colibri", "JustVugg/colibri", asset) : null;
 
     public (string Command, string Arguments)? ServerCommand => ("coli", "serve");
+
+    public ProviderInstallationInfo? FindSystemInstallation() =>
+        ProviderDetection.FindSystemExecutable(["coli"]);
 }

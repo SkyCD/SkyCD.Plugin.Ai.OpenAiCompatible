@@ -22,4 +22,7 @@ internal sealed class KoboldCppProvider : IAiProvider
 
     public IProviderInstaller? Installer { get; } =
         AssetSuffix is { } asset ? new ReleaseInstaller("koboldcpp", "LostRuins/koboldcpp", asset) : null;
+
+    public ProviderInstallationInfo? FindSystemInstallation() =>
+        ProviderDetection.FindSystemExecutable(["koboldcpp", "koboldcpp-linux-x64", "koboldcpp-mac-arm64"]);
 }

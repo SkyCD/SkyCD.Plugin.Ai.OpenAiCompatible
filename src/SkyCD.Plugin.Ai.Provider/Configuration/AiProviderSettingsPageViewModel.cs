@@ -89,6 +89,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     public string? ProviderSource => SelectedDefinition?.Source;
     public bool ShowProviderSource => IsLaunchable(ProviderSource);
+    public bool CanDetectProvider => CanUseActions && ShowProviderSource;
     public bool CanManageProvider => CanUseActions && SelectedDefinition?.InstallerName is not null;
     public string ProviderInstallSource => SelectedDefinition?.InstallerName is { } name
         ? LocalizationService.Current.Format("plugins.ai.provider.window.options.provider_installation.source", name)
@@ -291,6 +292,63 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     [RelayCommand(CanExecute = nameof(ShowProviderSource))]
     private void OpenProviderSource() => TryOpenLink(ProviderSource);
 
+    [RelayCommand(CanExecute = nameof(CanDetectProvider))]
+    private async Task DetectProviderAsync()
+    {
+        if (!CanDetectProvider || SelectedDefinition is not { } provider)
+        {
+            return;
+        }
+
+        const string message = "plugins.ai.provider.message.options.provider_detection.";
+        var localization = LocalizationService.Current;
+        var token = lifetime.Token;
+        IsBusy = true;
+        AlertMessage = string.Empty;
+        ProviderInstallStatus = localization.Format(message + "running", provider.Choice.Name);
+        try
+        {
+            var installations = await provider.DetectAsync(plugin.ProviderInstallRoot, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ProviderInstallStatus = installations.Count == 0
+                ? localization.Format(message + "none", provider.Choice.Name)
+                : string.Join(Environment.NewLine, installations.Select(installation =>
+                {
+                    var kind = installation.Kind switch
+                    {
+                        ProviderInstallationKind.Managed => "managed",
+                        ProviderInstallationKind.System => "system",
+                        ProviderInstallationKind.DockerContainer => "container",
+                        _ => "image"
+                    };
+                    var found = localization.Format(message + kind, installation.Location);
+                    return installation.Configuration is { } configuration
+                        ? localization.Format(message + "configuration", found, configuration)
+                        : found;
+                }));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "timed_out", provider.Choice.Name);
+        }
+        catch (Exception exception) when (IsProviderFailure(exception) ||
+                                         exception is System.ComponentModel.Win32Exception)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "failed", provider.Choice.Name, plugin.DescribeFailure(exception));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanManageProvider))]
     private Task InstallProviderAsync() => ManageProviderAsync(ProviderOperation.Install);
 
@@ -367,6 +425,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     private void NotifyProviderManagementCommands()
     {
+        DetectProviderCommand.NotifyCanExecuteChanged();
         InstallProviderCommand.NotifyCanExecuteChanged();
         UpdateProviderCommand.NotifyCanExecuteChanged();
         UninstallProviderCommand.NotifyCanExecuteChanged();

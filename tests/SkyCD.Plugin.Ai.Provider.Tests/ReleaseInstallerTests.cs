@@ -33,7 +33,11 @@ public sealed class ReleaseInstallerTests
             var installedFile = Path.Combine(directory.FullName, "sample", "version.txt");
             var token = CancellationToken.None;
 
+            Assert.Empty(await installer.DetectAsync(directory.FullName, token));
             Assert.Equal(0, await installer.RunAsync(ProviderOperation.Install, directory.FullName, token));
+            var detected = Assert.Single(await installer.DetectAsync(directory.FullName, token));
+            Assert.Equal(ProviderInstallationKind.Managed, detected.Kind);
+            Assert.Equal(Path.GetDirectoryName(installedFile), detected.Location);
             Assert.Equal("1", await File.ReadAllTextAsync(installedFile, token));
 
             handler.Version = "2";
@@ -48,6 +52,7 @@ public sealed class ReleaseInstallerTests
 
             Assert.Equal(0, await installer.RunAsync(ProviderOperation.Uninstall, directory.FullName, token));
             Assert.False(File.Exists(installedFile));
+            Assert.Empty(await installer.DetectAsync(directory.FullName, token));
         }
         finally
         {
