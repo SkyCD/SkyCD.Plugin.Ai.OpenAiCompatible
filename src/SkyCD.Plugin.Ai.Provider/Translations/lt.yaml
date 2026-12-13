@@ -30,9 +30,39 @@ exceptions:
             no_permitted_provider_context_exception: "Nėra leidžiamo failo pavadinimo, teksto ar vaizdo konteksto."
             provider_configuration_read_failure_exception: "Nepavyko perskaityti DI teikėjo konfigūracijos."
             provider_configuration_too_large_exception: "Konfigūracija viršija 64 KiB."
+            provider_docker_detection_exception: "„Docker“ nepavyko gauti įdiegtų teikėjų sąrašo."
             provider_generation_disabled_exception: "Nuostatose sukonfigūruokite ir įjunkite DI teikėją."
             resized_image_allocation_failure_exception: "Nepavyko skirti atminties pakeisto dydžio vaizdui."
             resized_image_encoding_failure_exception: "Nepavyko užkoduoti pakeisto dydžio vaizdo."
             unsupported_ai_provider_exception: "Pasirinkite palaikomą DI teikėją."
             unsupported_provider_message_format_exception: "Teikėjas grąžino nepalaikomo formato žinutę."
             unsupported_provider_output_media_type_exception: "Pasirinktas teikėjas per šią API gali grąžinti tik paprastąjį tekstą."
+window:
+  options:
+    provider_installation:
+      detect: "Aptikti"
+      install: "Įdiegti"
+      update: "Atnaujinti"
+      uninstall: "Pašalinti"
+      source: "Diegimo šaltinis: {0} ↗"
+      unsupported: "Rankinis diegimas šioje platformoje ↗"
+message:
+  options:
+    provider_installation:
+      running: "Tvarkoma „{0}“ naudojant „{1}“…"
+      exit_code: "„{1}“ nepavyko atlikti veiksmo su „{0}“ (baigties kodas {2})."
+      removed: "„{0}“ pašalinta."
+      portable_ready: "„{0}“ pasiekiama aplanke {1}. Diegimo instrukcijas rasite šaltinio nuorodoje."
+      ready: "„{1}“ paruošė „{0}“. Serverio nustatymo instrukcijas rasite šaltinio nuorodoje."
+      installer_missing: "„{0}“ nerasta PATH kintamajame. Rankinio diegimo instrukcijas rasite šaltinio nuorodoje."
+      failed: "Nepavyko tvarkyti „{0}“: {1}"
+    provider_detection:
+      running: "Ieškoma „{0}“…"
+      none: "Patikrintose vietose „{0}“ diegimo nerasta."
+      managed: "„SkyCD“ diegimas: {0}"
+      system: "Esamas diegimas: {0}"
+      container: "„Docker“ konteineris: {0}"
+      image: "„Docker“ atvaizdas: {0}"
+      configuration: "{0} ({1})"
+      failed: "Nepavyko patikrinti „{0}“: {1}"
+      timed_out: "Baigėsi „{0}“ aptikimo laikas."

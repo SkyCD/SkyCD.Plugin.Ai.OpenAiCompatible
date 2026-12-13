@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using SkyCD.Plugin.Ai.Provider.Sources;
 using Xunit;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Provider.Models;
@@ -7,6 +9,17 @@ namespace SkyCD.Plugin.Ai.Provider.Tests;
 
 public sealed class AiProviderCatalogTests
 {
+    [Fact]
+    public void RegisteredProvidersResolveAsStableInstancesInPickerOrder()
+    {
+        var definitions = AiProviderContainer.Providers;
+        Assert.Equal(new[] { "ollama", "colibri", "llamacpp", "koboldcpp", "jan", "localai", "vllm", "custom" },
+            definitions.Select(provider => provider.Id));
+        Assert.All(AiProviderCatalog.Providers, choice =>
+            Assert.Same(definitions.Single(provider => provider.Id == choice.Id), AiProviderCatalog.FindDefinition(choice)));
+        Assert.Equal("ollama", AiProviderCatalog.Default.Id);
+    }
+
     [Fact]
     public void BuildEndpoint_UsesProtocolAddressPortAndVersionPath()
     {

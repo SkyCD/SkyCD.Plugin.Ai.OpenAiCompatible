@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkyCD.Plugin.Ai.Provider.Exceptions;
 using SkyCD.Plugin.Ai.Provider.Models;
+using SkyCD.Plugin.Ai.Provider.Sources;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.UI.Localization;
 
@@ -83,6 +84,18 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     public bool AiProviderCanStartServer => CanStartServer && !IsBusy;
 
     public bool CanUseActions => !IsBusy;
+
+    private IAiProvider? SelectedDefinition => AiProviderCatalog.FindDefinition(SelectedAiProvider);
+
+    public string? ProviderSource => SelectedDefinition?.Source;
+    public bool ShowProviderSource => IsLaunchable(ProviderSource);
+    public bool CanDetectProvider => CanUseActions && ShowProviderSource;
+    public bool CanManageProvider => CanUseActions && SelectedDefinition?.InstallerName is not null;
+    public string ProviderInstallSource => SelectedDefinition?.InstallerName is { } name
+        ? LocalizationService.Current.Format("plugins.ai.provider.window.options.provider_installation.source", name)
+        : LocalizationService.Current.Get("plugins.ai.provider.window.options.provider_installation.unsupported");
+
+    [ObservableProperty] private string providerInstallStatus = string.Empty;
 
     /// <summary>Help page for the selected provider's API key, or null when it has no key concept.</summary>
     public string? ApiKeyHelpUrl => SelectedAiProvider?.ApiKeyHelpUrl;
@@ -276,6 +289,148 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         }
     }
 
+    [RelayCommand(CanExecute = nameof(ShowProviderSource))]
+    private void OpenProviderSource() => TryOpenLink(ProviderSource);
+
+    [RelayCommand(CanExecute = nameof(CanDetectProvider))]
+    private async Task DetectProviderAsync()
+    {
+        if (!CanDetectProvider || SelectedDefinition is not { } provider)
+        {
+            return;
+        }
+
+        const string message = "plugins.ai.provider.message.options.provider_detection.";
+        var localization = LocalizationService.Current;
+        var token = lifetime.Token;
+        IsBusy = true;
+        AlertMessage = string.Empty;
+        ProviderInstallStatus = localization.Format(message + "running", provider.Name);
+        try
+        {
+            var installations = await provider.DetectAsync(plugin.ProviderInstallRoot, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ProviderInstallStatus = installations.Count == 0
+                ? localization.Format(message + "none", provider.Name)
+                : string.Join(Environment.NewLine, installations.Select(installation =>
+                {
+                    var kind = installation.Kind switch
+                    {
+                        ProviderInstallationKind.Managed => "managed",
+                        ProviderInstallationKind.System => "system",
+                        ProviderInstallationKind.DockerContainer => "container",
+                        _ => "image"
+                    };
+                    var found = localization.Format(message + kind, installation.Location);
+                    return installation.Configuration is { } configuration
+                        ? localization.Format(message + "configuration", found, configuration)
+                        : found;
+                }));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "timed_out", provider.Name);
+        }
+        catch (Exception exception) when (IsProviderFailure(exception) ||
+                                         exception is System.ComponentModel.Win32Exception)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "failed", provider.Name, plugin.DescribeFailure(exception));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanManageProvider))]
+    private Task InstallProviderAsync() => ManageProviderAsync(ProviderOperation.Install);
+
+    [RelayCommand(CanExecute = nameof(CanManageProvider))]
+    private Task UpdateProviderAsync() => ManageProviderAsync(ProviderOperation.Update);
+
+    [RelayCommand(CanExecute = nameof(CanManageProvider))]
+    private Task UninstallProviderAsync() => ManageProviderAsync(ProviderOperation.Uninstall);
+
+    private async Task ManageProviderAsync(ProviderOperation operation)
+    {
+        if (SelectedDefinition is not { InstallerName: { } installer } provider || !CanManageProvider)
+        {
+            return;
+        }
+
+        const string message = "plugins.ai.provider.message.options.provider_installation.";
+        var localization = LocalizationService.Current;
+        var name = provider.Name;
+        IsBusy = true;
+        AlertMessage = string.Empty;
+        ProviderInstallStatus = localization.Format(message + "running", name, installer);
+        var token = lifetime.Token;
+
+        try
+        {
+            var root = plugin.ProviderInstallRoot;
+            var exitCode = await (operation switch
+            {
+                ProviderOperation.Install => provider.InstallAsync(root, token),
+                ProviderOperation.Update => provider.UpdateAsync(root, token),
+                _ => provider.UninstallAsync(root, token)
+            });
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ProviderInstallStatus = string.Empty;
+            if (exitCode != 0)
+            {
+                AlertMessage = localization.Format(message + "exit_code", name, installer, exitCode);
+            }
+            else if (operation == ProviderOperation.Uninstall)
+            {
+                ProviderInstallStatus = localization.Format(message + "removed", name);
+            }
+            else if (installer == "GitHub Releases")
+            {
+                ProviderInstallStatus = localization.Format(message + "portable_ready", name, Path.Combine(root, provider.Id));
+            }
+            else
+            {
+                ProviderInstallStatus = localization.Format(message + "ready", name, installer);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (ProviderInstallerUnavailableException)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "installer_missing", installer);
+        }
+        catch (Exception exception) when (IsProviderFailure(exception) ||
+                                         exception is System.ComponentModel.Win32Exception or InvalidDataException)
+        {
+            ProviderInstallStatus = string.Empty;
+            AlertMessage = localization.Format(message + "failed", name, plugin.DescribeFailure(exception));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void NotifyProviderManagementCommands()
+    {
+        DetectProviderCommand.NotifyCanExecuteChanged();
+        InstallProviderCommand.NotifyCanExecuteChanged();
+        UpdateProviderCommand.NotifyCanExecuteChanged();
+        UninstallProviderCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand(CanExecute = nameof(ShowApiKeyHelp))]
     private void OpenAiProviderApiKeyHelp() => TryOpenLink(ApiKeyHelpUrl);
 
@@ -307,6 +462,12 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     partial void OnSelectedAiProviderChanged(AiProviderChoice? value)
     {
+        OnPropertyChanged(nameof(ProviderSource));
+        OnPropertyChanged(nameof(ShowProviderSource));
+        OnPropertyChanged(nameof(ProviderInstallSource));
+        ProviderInstallStatus = string.Empty;
+        OpenProviderSourceCommand.NotifyCanExecuteChanged();
+        NotifyProviderManagementCommands();
         OnPropertyChanged(nameof(ApiKeyHelpUrl));
         OnPropertyChanged(nameof(ShowApiKeyHelp));
         OpenAiProviderApiKeyHelpCommand.NotifyCanExecuteChanged();
@@ -381,6 +542,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     {
         OnPropertyChanged(nameof(AiProviderCanStartServer));
         OnPropertyChanged(nameof(CanUseActions));
+        NotifyProviderManagementCommands();
         CheckAiProviderConnectionCommand.NotifyCanExecuteChanged();
         RefreshAiProviderModelsCommand.NotifyCanExecuteChanged();
         StartAiProviderServerCommand.NotifyCanExecuteChanged();
