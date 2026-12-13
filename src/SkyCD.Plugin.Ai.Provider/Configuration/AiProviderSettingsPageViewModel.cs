@@ -54,7 +54,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         }
         catch (Exception exception) when (IsProviderFailure(exception))
         {
-            AlertMessage = LocalizationService.Current.Format(UiKeys.AiProviderLoadError, plugin.DescribeFailure(exception));
+            AlertMessage = LocalizationService.Current.Format(HostTextKeys.AiProviderLoadError, plugin.DescribeFailure(exception));
             ApplySettings(new AiProviderSettings());
         }
     }
@@ -153,7 +153,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             AiProviderLanguage = resolvedLanguage;
             AiProviderResizeLargeImages = settings.ResizeLargeImages;
             CanStartServer = SelectedAiProvider?.CanStartServer == true;
-            ConnectionStatus = LocalizationService.Current.Get(UiKeys.AiProviderNotChecked);
+            ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderNotChecked);
         }
         finally
         {
@@ -210,7 +210,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     {
         IsBusy = true;
         AlertMessage = string.Empty;
-        ConnectionStatus = LocalizationService.Current.Get(UiKeys.AiProviderChecking);
+        ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderChecking);
         try
         {
             var result = await plugin.CheckConnectionAsync(BuildSettings(enabled: true), lifetime.Token);
@@ -247,8 +247,8 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             var models = await plugin.ListModelsAsync(BuildSettings(enabled: true), lifetime.Token);
             ReplaceModels(models);
             ConnectionStatus = models.Count == 0
-                ? LocalizationService.Current.Get(UiKeys.AiProviderNoModels)
-                : LocalizationService.Current.Format(UiKeys.AiProviderModelsLoaded, models.Count);
+                ? LocalizationService.Current.Get(HostTextKeys.AiProviderNoModels)
+                : LocalizationService.Current.Format(HostTextKeys.AiProviderModelsLoaded, models.Count);
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception) when (IsProviderFailure(exception))
@@ -271,7 +271,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             var error = await plugin.StartServerAsync(BuildSettings(enabled: true), lifetime.Token);
             if (error is null)
             {
-                ConnectionStatus = LocalizationService.Current.Get(UiKeys.AiProviderServerStarted);
+                ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderServerStarted);
             }
             else
             {
@@ -501,7 +501,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             AiProviderModel = string.Empty;
         }
 
-        ConnectionStatus = LocalizationService.Current.Get(UiKeys.AiProviderNotChecked);
+        ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderNotChecked);
         AlertMessage = string.Empty;
         UpdateEndpointUrl();
     }
