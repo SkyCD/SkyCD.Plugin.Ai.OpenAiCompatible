@@ -10,10 +10,12 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Provider.Exceptions;
+using ZstdSharp;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources;
 
-internal sealed class ReleaseInstaller(string providerId, string repository, string assetSuffix, HttpClient? httpClient = null) : IProviderInstaller
+internal sealed class ReleaseInstaller(string providerId, string repository, string assetSuffix, HttpClient? httpClient = null,
+    bool followNightlyTag = false) : IProviderInstaller
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2) };
 
@@ -57,12 +59,18 @@ internal sealed class ReleaseInstaller(string providerId, string repository, str
         {
             var http = httpClient ?? Http;
             var payload = stage.CreateSubdirectory("payload").FullName;
-            using var request = new HttpRequestMessage(HttpMethod.Get,
-                $"https://api.github.com/repos/{repository}/releases/latest");
-            request.Headers.UserAgent.ParseAdd("SkyCD-Ai-Provider");
-            using var response = await http.SendAsync(request, token);
-            response.EnsureSuccessStatusCode();
-            var release = await response.Content.ReadFromJsonAsync<Release>(cancellationToken: token);
+            var release = await GetReleaseAsync(http, "latest", token);
+            if (followNightlyTag && release?.Assets.Any(item => item.Name == "nightly-tag.txt") == true)
+            {
+                var tag = (await http.GetStringAsync(DownloadUrl(release.Tag, "nightly-tag.txt"), token)).Trim();
+                if (tag.Length < 2 || tag[0] != 'b' || !tag[1..].All(char.IsAsciiDigit))
+                {
+                    throw new ProviderReleaseInvalidException();
+                }
+
+                release = await GetReleaseAsync(http, $"tags/{tag}", token);
+            }
+
             var asset = release?.Assets.SingleOrDefault(item =>
                 item.Name.EndsWith(assetSuffix, StringComparison.Ordinal));
             if (asset?.Digest is not { Length: 71 } digest || !digest.StartsWith("sha256:", StringComparison.Ordinal))
@@ -71,8 +79,7 @@ internal sealed class ReleaseInstaller(string providerId, string repository, str
             }
 
             var archive = Path.Combine(stage.FullName, "download");
-            var url = $"https://github.com/{repository}/releases/download/" +
-                      $"{Uri.EscapeDataString(release!.Tag)}/{Uri.EscapeDataString(asset.Name)}";
+            var url = DownloadUrl(release!.Tag, asset.Name);
             using (var download = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token))
             {
                 download.EnsureSuccessStatusCode();
@@ -89,11 +96,18 @@ internal sealed class ReleaseInstaller(string providerId, string repository, str
                 }
             }
 
-            if (asset.Name.EndsWith(".zip", StringComparison.Ordinal))
+            if (asset.Name.EndsWith(".tar.zst", StringComparison.Ordinal))
+            {
+                await using var file = File.OpenRead(archive);
+                await using var decompressor = new DecompressionStream(file);
+                await TarFile.ExtractToDirectoryAsync(decompressor, payload, overwriteFiles: false, token);
+            }
+            else if (asset.Name.EndsWith(".zip", StringComparison.Ordinal))
             {
                 await ZipFile.ExtractToDirectoryAsync(archive, payload, token);
             }
-            else if (asset.Name.EndsWith(".tar.gz", StringComparison.Ordinal))
+            else if (asset.Name.EndsWith(".tar.gz", StringComparison.Ordinal) ||
+                     asset.Name.EndsWith(".tgz", StringComparison.Ordinal))
             {
                 await using var file = File.OpenRead(archive);
                 await using var gzip = new GZipStream(file, CompressionMode.Decompress);
@@ -137,11 +151,29 @@ internal sealed class ReleaseInstaller(string providerId, string repository, str
 
             return 0;
         }
+        catch (ZstdException)
+        {
+            throw new ProviderReleaseInvalidException();
+        }
         finally
         {
             stage.Delete(recursive: true);
         }
     }
+
+    private async Task<Release?> GetReleaseAsync(HttpClient http, string reference, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"https://api.github.com/repos/{repository}/releases/{reference}");
+        request.Headers.UserAgent.ParseAdd("SkyCD-Ai-Provider");
+        using var response = await http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<Release>(cancellationToken: token);
+    }
+
+    private string DownloadUrl(string tag, string asset) =>
+        $"https://github.com/{repository}/releases/download/" +
+        $"{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(asset)}";
 
     private sealed record Release(
         [property: JsonPropertyName("tag_name")] string Tag,

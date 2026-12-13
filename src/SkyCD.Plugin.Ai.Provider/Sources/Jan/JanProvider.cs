@@ -4,13 +4,20 @@ using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Jan;
 
-internal sealed class JanProvider : LocalAiProvider
+internal sealed class JanProvider : IAiProvider
 {
-    public JanProvider()
-        : base(AiProviderCatalog.Preset("jan", "Jan", 1337, null, false, null, "JAN"),
-            "https://jan.ai/download", OperatingSystem.IsLinux() && RuntimeInformation.ProcessArchitecture == Architecture.X64
-                ? new ReleaseInstaller("jan", "janhq/jan", "_amd64.AppImage")
-                : PackageInstaller.Native("Jan.Jan", "jan", cask: true))
+    private static string? AssetSuffix => (OperatingSystem.IsLinux(), OperatingSystem.IsMacOS(),
+        RuntimeInformation.OSArchitecture) switch
     {
-    }
+        (true, _, Architecture.X64) => "_amd64.AppImage",
+        (_, true, Architecture.X64 or Architecture.Arm64) => "Jan.app.tar.gz",
+        _ => null
+    };
+
+    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("jan", "Jan", 1337, null, false, null, "JAN");
+
+    public string Source => "https://jan.ai/download";
+
+    public IProviderInstaller? Installer { get; } =
+        AssetSuffix is { } asset ? new ReleaseInstaller("jan", "janhq/jan", asset) : null;
 }

@@ -987,6 +987,11 @@
         "resolved": "0.25.0",
         "contentHash": "pZAMnpiFeetwIF7qFY18hV5SwLR7h30cJooYbWQjWiKUgbDYCT3EpOHP6qyOtaWJ/l3+yS6YGpToAqM5PaoVRQ=="
       },
+      "ZstdSharp.Port": {
+        "type": "Transitive",
+        "resolved": "0.9.1",
+        "contentHash": "aPp8RlT857yr/2KcUs1VxeSGnsdyJVoUwxcQWl1EWlt540GJ7C8ufR+nRwUX/4M5DQScwL3FkcJxw0cE7UKrAg=="
+      },
       "ZString": {
         "type": "Transitive",
         "resolved": "2.6.0",
@@ -1054,7 +1059,8 @@
           "SkiaSharp.NativeAssets.macOS": "[3.119.4, )",
           "SkyCD.Plugin.Imaging": "[0.1.0, )",
           "SkyCD.Resource.Icons.LlmBackends": "[0.2.0, )",
-          "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]"
+          "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]",
+          "ZstdSharp.Port": "[0.9.1, )"
         }
       },
       "skycd.plugin.host": {

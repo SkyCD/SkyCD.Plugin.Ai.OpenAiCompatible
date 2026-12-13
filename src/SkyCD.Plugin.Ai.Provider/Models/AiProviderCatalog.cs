@@ -18,7 +18,7 @@ public static class AiProviderCatalog
 {
     public const string EndpointPath = "/v1";
 
-    internal static IReadOnlyList<ILocalAiProvider> Definitions { get; } =
+    internal static IReadOnlyList<IAiProvider> Definitions { get; } =
     [
         new OllamaProvider(),
         new ColibriProvider(),
@@ -33,7 +33,7 @@ public static class AiProviderCatalog
     public static IReadOnlyList<AiProviderChoice> Providers { get; } =
         Array.AsReadOnly(Definitions.Select(provider => provider.Choice).ToArray());
 
-    internal static ILocalAiProvider? FindDefinition(AiProviderChoice? choice) =>
+    internal static IAiProvider? FindDefinition(AiProviderChoice? choice) =>
         Definitions.FirstOrDefault(provider => provider.Choice.Id == choice?.Id);
 
     public static AiProviderChoice Default => Providers[0];

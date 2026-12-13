@@ -4,7 +4,7 @@ using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.KoboldCpp;
 
-internal sealed class KoboldCppProvider : LocalAiProvider
+internal sealed class KoboldCppProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),
         OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture) switch
@@ -15,9 +15,11 @@ internal sealed class KoboldCppProvider : LocalAiProvider
         _ => null
     };
 
-    public KoboldCppProvider()
-        : base(AiProviderCatalog.Preset("koboldcpp", "KoboldCpp", 5001, null, false, null, "KC", "https://github.com/LostRuins/koboldcpp/wiki#can-i-add-authentication", hasArtwork: false),
-            "https://github.com/LostRuins/koboldcpp/releases", AssetSuffix is { } asset ? new ReleaseInstaller("koboldcpp", "LostRuins/koboldcpp", asset) : null)
-    {
-    }
+    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("koboldcpp", "KoboldCpp", 5001, null, false, null, "KC",
+        "https://github.com/LostRuins/koboldcpp/wiki#can-i-add-authentication", hasArtwork: false);
+
+    public string Source => "https://github.com/LostRuins/koboldcpp/releases";
+
+    public IProviderInstaller? Installer { get; } =
+        AssetSuffix is { } asset ? new ReleaseInstaller("koboldcpp", "LostRuins/koboldcpp", asset) : null;
 }

@@ -1,0 +1,23 @@
+using System.Threading;
+using System.Threading.Tasks;
+using SkyCD.Plugin.Ai.Provider.Models;
+
+namespace SkyCD.Plugin.Ai.Provider.Sources;
+
+internal interface IAiProvider
+{
+    AiProviderChoice Choice { get; }
+    string? Source => null;
+    IProviderInstaller? Installer => null;
+    string? InstallerName => Installer?.Name;
+    (string Command, string Arguments)? ServerCommand => null;
+
+    Task<int> InstallAsync(string root, CancellationToken cancellationToken) =>
+        ProviderInstallation.RunAsync(Installer, ProviderOperation.Install, root, cancellationToken);
+
+    Task<int> UpdateAsync(string root, CancellationToken cancellationToken) =>
+        ProviderInstallation.RunAsync(Installer, ProviderOperation.Update, root, cancellationToken);
+
+    Task<int> UninstallAsync(string root, CancellationToken cancellationToken) =>
+        ProviderInstallation.RunAsync(Installer, ProviderOperation.Uninstall, root, cancellationToken);
+}

@@ -21,6 +21,7 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="SkyCD.Resource.Icons.LlmBackends" Version="0.2.0" />
         <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0" />
+        <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
         <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
         <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="3.119.4" />
@@ -37,6 +38,7 @@
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
+        <None Update="ZstdSharp.NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
     </ItemGroup>
 </Project>

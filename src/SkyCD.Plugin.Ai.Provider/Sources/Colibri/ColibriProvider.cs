@@ -4,7 +4,7 @@ using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Colibri;
 
-internal sealed class ColibriProvider : LocalAiProvider
+internal sealed class ColibriProvider : IAiProvider
 {
     private static string? AssetSuffix => (OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),
         OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture) switch
@@ -16,9 +16,13 @@ internal sealed class ColibriProvider : LocalAiProvider
         _ => null
     };
 
-    public ColibriProvider()
-        : base(AiProviderCatalog.Preset("colibri", "Colibri", 8000, "glm-5.2", true, ["glm-5.2", "qwen3.6", "deepseek-v4-flash"], "CO"),
-            "https://github.com/JustVugg/colibri/releases", AssetSuffix is { } asset ? new ReleaseInstaller("colibri", "JustVugg/colibri", asset) : null, ("coli", "serve"))
-    {
-    }
+    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("colibri", "Colibri", 8000, "glm-5.2", true,
+        ["glm-5.2", "qwen3.6", "deepseek-v4-flash"], "CO");
+
+    public string Source => "https://github.com/JustVugg/colibri/releases";
+
+    public IProviderInstaller? Installer { get; } =
+        AssetSuffix is { } asset ? new ReleaseInstaller("colibri", "JustVugg/colibri", asset) : null;
+
+    public (string Command, string Arguments)? ServerCommand => ("coli", "serve");
 }

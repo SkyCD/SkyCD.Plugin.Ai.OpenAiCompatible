@@ -85,7 +85,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     public bool CanUseActions => !IsBusy;
 
-    private ILocalAiProvider? SelectedDefinition => AiProviderCatalog.FindDefinition(SelectedAiProvider);
+    private IAiProvider? SelectedDefinition => AiProviderCatalog.FindDefinition(SelectedAiProvider);
 
     public string? ProviderSource => SelectedDefinition?.Source;
     public bool ShowProviderSource => IsLaunchable(ProviderSource);

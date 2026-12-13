@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using SkyCD.Plugin.Ai.Provider.Models;
+using SkyCD.Plugin.Ai.Provider.Sources.Ollama;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources;
 
@@ -22,7 +23,8 @@ internal static class AiProviderServerLauncher
             return $"{provider.Name} does not support starting its server from SkyCD.";
         }
 
-        var executable = FindOnPath(launch.Command);
+        var executable = (provider.Id == "ollama" ? OllamaProvider.FindInstalledExecutable(installRoot) : null)
+                         ?? FindOnPath(launch.Command);
         var portableColi = Path.Combine(installRoot, "colibri", "coli");
         var usePortable = provider.Id == "colibri" && File.Exists(portableColi);
         if (usePortable)
@@ -84,13 +86,6 @@ internal static class AiProviderServerLauncher
         return null;
     }
 
-    private static string[] AdditionalExecutableDirectories()
-    {
-        if (OperatingSystem.IsMacOS())
-        {
-            return ["/opt/homebrew/bin", "/usr/local/bin"];
-        }
-
-        return OperatingSystem.IsLinux() ? ["/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin"] : [];
-    }
+    private static string[] AdditionalExecutableDirectories() =>
+        OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() ? ["/usr/local/bin"] : [];
 }
