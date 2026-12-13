@@ -223,7 +223,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         var window = ShowView(new AiProviderSettingsView(viewModel));
         try
         {
-            var header = LocalizationService.Current.Get(UiKeys.AiProviderCategory);
+            var header = LocalizationService.Current.Get(HostTextKeys.AiProviderCategory);
             var duplicates = window.GetVisualDescendants().OfType<TextBlock>()
                 .Where(text => text.IsEffectivelyVisible && text.Text == header)
                 .ToArray();

@@ -69,8 +69,8 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
 
     /// <inheritdoc />
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(SettingsConfigurationId, LocalizationService.Current.Get(UiKeys.AiProviderCategory),
-            Group: LocalizationService.Current.Get(UiKeys.AiGroup), Order: -10)];
+        [new(SettingsConfigurationId, LocalizationService.Current.Get(HostTextKeys.AiProviderCategory),
+            Group: LocalizationService.Current.Get(HostTextKeys.AiGroup), Order: -10)];
 
     /// <inheritdoc />
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,

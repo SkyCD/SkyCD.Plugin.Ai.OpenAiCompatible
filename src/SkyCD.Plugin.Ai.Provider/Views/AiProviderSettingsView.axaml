@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:input="using:SkyCD.UI.Controls.Inputs"
-             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
              xmlns:models="clr-namespace:SkyCD.Plugin.Ai.Provider.Models"
              xmlns:converters="clr-namespace:SkyCD.Plugin.Ai.Provider.Views"
              xmlns:settings="clr-namespace:SkyCD.Plugin.Ai.Provider.Configuration"
@@ -65,7 +65,7 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProvider}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider}"
                            VerticalAlignment="Center" />
                 <ComboBox x:Name="AiProviderComboBox"
                           Grid.Column="1"
@@ -109,17 +109,17 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.InternetProtocol}}"
+                <TextBlock Text="{i18n:Translate core.dialog.internet.protocol}"
                            VerticalAlignment="Center" />
                 <ComboBox Grid.Column="1"
                           ItemsSource="{Binding AiProviderProtocols}"
                           SelectedItem="{Binding AiProviderProtocol}" />
                 <TextBlock Grid.Column="2"
-                           Text="{i18n:Translate {x:Static i18n:UiKeys.Port}}"
+                           Text="{i18n:Translate core.window.general.port}"
                            VerticalAlignment="Center" />
                 <input:SkyNumericUpDown Grid.Column="3"
                                         Minimum="1" Maximum="65535"
-                                        AutomationProperties.Name="{i18n:Translate {x:Static i18n:UiKeys.Port}}"
+                                        AutomationProperties.Name="{i18n:Translate core.window.general.port}"
                                         Value="{Binding AiProviderPort}" />
             </Grid>
             <Grid RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SkySpaceSm}">
@@ -127,11 +127,11 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderAddress}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_address}"
                            VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding AiProviderAddress, UpdateSourceTrigger=PropertyChanged}"
                          LostFocus="OnAddressLostFocus"
-                         AutomationProperties.Name="{i18n:Translate {x:Static i18n:UiKeys.AiProviderAddress}}"
+                         AutomationProperties.Name="{i18n:Translate core.window.general.ai_provider_address}"
                          AutomationProperties.HelpText="{Binding AddressValidationMessage}"
                          Classes.invalid="{Binding AddressValidationMessage, Converter={x:Static bindingConverters:StringConverters.IsNotNullOrEmpty}}" />
                 <Border Grid.Row="1" Grid.Column="1" Classes="validation-callout" Margin="{DynamicResource SkyGapTopXxs}"
@@ -144,7 +144,7 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderEndpoint}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_endpoint}"
                            VerticalAlignment="Center" />
                 <TextBox Grid.Column="1"
                          IsReadOnly="True"
@@ -155,7 +155,7 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderApiKey}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_api_key}"
                            VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SkySpaceXxs}">
                     <TextBox PasswordChar="*"
@@ -164,9 +164,9 @@
                             IsVisible="{Binding ShowApiKeyHelp}"
                             Command="{Binding OpenAiProviderApiKeyHelpCommand}"
                             ToolTip.Tip="{Binding ApiKeyHelpUrl}"
-                            AutomationProperties.Name="{i18n:Translate {x:Static i18n:UiKeys.AiProviderApiKeyHelp}}">
+                            AutomationProperties.Name="{i18n:Translate core.window.general.ai_provider_api_key_help}">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SkySpaceXxs}">
-                            <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderApiKeyHelp}}" />
+                            <TextBlock Text="{i18n:Translate core.window.general.ai_provider_api_key_help}" />
                             <TextBlock Text="↗" />
                         </StackPanel>
                     </Button>
@@ -178,7 +178,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderModel}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_model}"
                            VerticalAlignment="Center" />
                 <ComboBox Grid.Column="1"
                           IsEditable="True"
@@ -191,8 +191,8 @@
                         Padding="{DynamicResource SkyInsetXs}"
                         HorizontalContentAlignment="Center"
                         Height="28"
-                        AutomationProperties.Name="{i18n:Translate {x:Static i18n:UiKeys.AiProviderRefreshModels}}"
-                        ToolTip.Tip="{i18n:Translate {x:Static i18n:UiKeys.AiProviderRefreshModels}}"
+                        AutomationProperties.Name="{i18n:Translate core.window.general.ai_provider_refresh_models}"
+                        ToolTip.Tip="{i18n:Translate core.window.general.ai_provider_refresh_models}"
                         Command="{Binding RefreshAiProviderModelsCommand}" />
             </Grid>
             <Grid ColumnSpacing="{DynamicResource SkySpaceSm}">
@@ -200,7 +200,7 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AiProviderOutputLanguage}}"
+                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_output_language}"
                            VerticalAlignment="Center" />
                 <ComboBox Grid.Column="1"
                           ItemsSource="{Binding AiProviderLanguages}"
@@ -212,7 +212,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <CheckBox Grid.Column="1"
-                          Content="{i18n:Translate {x:Static i18n:UiKeys.AiProviderResizeImages}}"
+                          Content="{i18n:Translate core.window.general.ai_provider_resize_images}"
                           IsChecked="{Binding AiProviderResizeLargeImages}" />
             </Grid>
             <Grid ColumnSpacing="{DynamicResource SkySpaceSm}">
@@ -222,10 +222,10 @@
                 </Grid.ColumnDefinitions>
                 <WrapPanel Grid.Column="1" ItemsAlignment="End" ItemSpacing="{DynamicResource SkySpaceSm}"
                            LineSpacing="{DynamicResource SkySpaceXs}">
-                    <Button Content="{i18n:Translate {x:Static i18n:UiKeys.AiProviderCheckConnection}}"
+                    <Button Content="{i18n:Translate core.window.general.ai_provider_check_connection}"
                             MinWidth="90" HorizontalContentAlignment="Center"
                             Command="{Binding CheckAiProviderConnectionCommand}" />
-                    <Button Content="{i18n:Translate {x:Static i18n:UiKeys.AiProviderStartServer}}"
+                    <Button Content="{i18n:Translate core.window.general.ai_provider_start_server}"
                             IsVisible="{Binding CanStartServer}"
                             MinWidth="90" HorizontalContentAlignment="Center"
                             Command="{Binding StartAiProviderServerCommand}" />
