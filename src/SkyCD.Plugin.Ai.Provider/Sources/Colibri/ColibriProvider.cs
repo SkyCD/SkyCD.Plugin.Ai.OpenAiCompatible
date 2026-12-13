@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Colibri;
 
@@ -16,8 +16,16 @@ internal sealed class ColibriProvider : IAiProvider
         _ => null
     };
 
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("colibri", "Colibri", 8000, "glm-5.2", true,
-        ["glm-5.2", "qwen3.6", "deepseek-v4-flash"], "CO");
+    public string Id => "colibri";
+    public string Name => "Colibri";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 8000;
+    public string? DefaultModel => "glm-5.2";
+    public IReadOnlyList<string>? SuggestedModels { get; } = ["glm-5.2", "qwen3.6", "deepseek-v4-flash"];
+    public string? ApiKeyHelpUrl => null;
+    public string? IconKey => "llm-backend:colibri";
+    public string Monogram => "CO";
 
     public string Source => "https://github.com/JustVugg/colibri/releases";
 

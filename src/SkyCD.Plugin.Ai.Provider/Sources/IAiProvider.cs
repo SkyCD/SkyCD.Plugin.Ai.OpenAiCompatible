@@ -1,13 +1,21 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources;
 
 internal interface IAiProvider
 {
-    AiProviderChoice Choice { get; }
+    string Id { get; }
+    string Name { get; }
+    string DefaultProtocol { get; }
+    string DefaultAddress { get; }
+    int DefaultPort { get; }
+    string? DefaultModel { get; }
+    IReadOnlyList<string>? SuggestedModels { get; }
+    string? ApiKeyHelpUrl { get; }
+    string? IconKey { get; }
+    string Monogram { get; }
     string? Source => null;
     IProviderInstaller? Installer => null;
     string? InstallerName => Installer?.Name;

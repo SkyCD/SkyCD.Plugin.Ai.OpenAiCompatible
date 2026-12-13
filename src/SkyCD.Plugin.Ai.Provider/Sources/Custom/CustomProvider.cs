@@ -1,9 +1,17 @@
-using SkyCD.Plugin.Ai.Provider.Models;
+using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Custom;
 
 internal sealed class CustomProvider : IAiProvider
 {
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("custom", "Custom local OpenAI-compatible", 8000, null,
-        false, null, "AI", hasArtwork: false);
+    public string Id => "custom";
+    public string Name => "Custom local OpenAI-compatible";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 8000;
+    public string? DefaultModel => null;
+    public IReadOnlyList<string>? SuggestedModels => null;
+    public string? ApiKeyHelpUrl => null;
+    public string? IconKey => null;
+    public string Monogram => "AI";
 }

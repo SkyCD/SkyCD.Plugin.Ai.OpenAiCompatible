@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Jan;
 
@@ -15,7 +15,16 @@ internal sealed class JanProvider : IAiProvider
         _ => null
     };
 
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("jan", "Jan", 1337, null, false, null, "JAN");
+    public string Id => "jan";
+    public string Name => "Jan";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 1337;
+    public string? DefaultModel => null;
+    public IReadOnlyList<string>? SuggestedModels => null;
+    public string? ApiKeyHelpUrl => null;
+    public string? IconKey => "llm-backend:jan";
+    public string Monogram => "JAN";
 
     public string Source => "https://jan.ai/download";
 

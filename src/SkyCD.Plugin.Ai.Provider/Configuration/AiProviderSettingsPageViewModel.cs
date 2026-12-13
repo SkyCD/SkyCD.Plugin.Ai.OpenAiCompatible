@@ -305,7 +305,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         var token = lifetime.Token;
         IsBusy = true;
         AlertMessage = string.Empty;
-        ProviderInstallStatus = localization.Format(message + "running", provider.Choice.Name);
+        ProviderInstallStatus = localization.Format(message + "running", provider.Name);
         try
         {
             var installations = await provider.DetectAsync(plugin.ProviderInstallRoot, token);
@@ -315,7 +315,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             }
 
             ProviderInstallStatus = installations.Count == 0
-                ? localization.Format(message + "none", provider.Choice.Name)
+                ? localization.Format(message + "none", provider.Name)
                 : string.Join(Environment.NewLine, installations.Select(installation =>
                 {
                     var kind = installation.Kind switch
@@ -335,13 +335,13 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         catch (OperationCanceledException)
         {
             ProviderInstallStatus = string.Empty;
-            AlertMessage = localization.Format(message + "timed_out", provider.Choice.Name);
+            AlertMessage = localization.Format(message + "timed_out", provider.Name);
         }
         catch (Exception exception) when (IsProviderFailure(exception) ||
                                          exception is System.ComponentModel.Win32Exception)
         {
             ProviderInstallStatus = string.Empty;
-            AlertMessage = localization.Format(message + "failed", provider.Choice.Name, plugin.DescribeFailure(exception));
+            AlertMessage = localization.Format(message + "failed", provider.Name, plugin.DescribeFailure(exception));
         }
         finally
         {
@@ -367,7 +367,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
         const string message = "plugins.ai.provider.message.options.provider_installation.";
         var localization = LocalizationService.Current;
-        var name = provider.Choice.Name;
+        var name = provider.Name;
         IsBusy = true;
         AlertMessage = string.Empty;
         ProviderInstallStatus = localization.Format(message + "running", name, installer);
@@ -398,7 +398,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             }
             else if (installer == "GitHub Releases")
             {
-                ProviderInstallStatus = localization.Format(message + "portable_ready", name, Path.Combine(root, provider.Choice.Id));
+                ProviderInstallStatus = localization.Format(message + "portable_ready", name, Path.Combine(root, provider.Id));
             }
             else
             {

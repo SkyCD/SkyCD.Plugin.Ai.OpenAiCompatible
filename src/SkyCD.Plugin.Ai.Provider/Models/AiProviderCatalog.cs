@@ -18,7 +18,7 @@ public static class AiProviderCatalog
 {
     public const string EndpointPath = "/v1";
 
-    internal static IReadOnlyList<IAiProvider> Definitions { get; } =
+    private static IReadOnlyList<IAiProvider> Definitions { get; } =
     [
         new OllamaProvider(),
         new ColibriProvider(),
@@ -31,10 +31,21 @@ public static class AiProviderCatalog
     ];
 
     public static IReadOnlyList<AiProviderChoice> Providers { get; } =
-        Array.AsReadOnly(Definitions.Select(provider => provider.Choice).ToArray());
+        Array.AsReadOnly(Definitions.Select(provider => new AiProviderChoice(
+            Id: provider.Id,
+            Name: provider.Name,
+            Protocol: provider.DefaultProtocol,
+            Address: provider.DefaultAddress,
+            Port: provider.DefaultPort,
+            DefaultModel: provider.DefaultModel,
+            CanStartServer: provider.ServerCommand is not null,
+            SuggestedModels: provider.SuggestedModels,
+            ApiKeyHelpUrl: provider.ApiKeyHelpUrl,
+            IconKey: provider.IconKey,
+            Monogram: provider.Monogram)).ToArray());
 
     internal static IAiProvider? FindDefinition(AiProviderChoice? choice) =>
-        Definitions.FirstOrDefault(provider => provider.Choice.Id == choice?.Id);
+        Definitions.FirstOrDefault(provider => provider.Id == choice?.Id);
 
     public static AiProviderChoice Default => Providers[0];
 
@@ -49,12 +60,6 @@ public static class AiProviderCatalog
         "localhost" or "127.0.0.1" or "::1" or "[::1]" => true,
         _ => false
     };
-
-    internal static AiProviderChoice Preset(string id, string name, int port, string? defaultModel, bool canStartServer,
-        IReadOnlyList<string>? suggestedModels, string monogram, string? apiKeyHelpUrl = null,
-        bool hasArtwork = true) =>
-        new(id, name, "http", "127.0.0.1", port, defaultModel, canStartServer, suggestedModels, apiKeyHelpUrl,
-            hasArtwork ? "llm-backend:" + id : null, monogram);
 
     /// <summary>Fixed, allowlisted commands used by the Start server action.</summary>
     public static (string Command, string Arguments)? ServerCommand(string providerId) =>

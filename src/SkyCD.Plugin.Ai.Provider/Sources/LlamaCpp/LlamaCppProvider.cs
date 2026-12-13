@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.LlamaCpp;
 
@@ -18,8 +18,16 @@ internal sealed class LlamaCppProvider : IAiProvider
         _ => null
     };
 
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("llamacpp", "llama.cpp", 8080, null, false, null, "CPP",
-        "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#server-specific-params");
+    public string Id => "llamacpp";
+    public string Name => "llama.cpp";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 8080;
+    public string? DefaultModel => null;
+    public IReadOnlyList<string>? SuggestedModels => null;
+    public string? ApiKeyHelpUrl => "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#server-specific-params";
+    public string? IconKey => "llm-backend:llamacpp";
+    public string Monogram => "CPP";
 
     public string Source => "https://github.com/ggml-org/llama.cpp/releases";
 

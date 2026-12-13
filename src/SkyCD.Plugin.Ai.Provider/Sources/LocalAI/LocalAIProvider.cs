@@ -1,12 +1,19 @@
-using SkyCD.Plugin.Ai.Provider.Models;
+using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.LocalAI;
 
 internal sealed class LocalAIProvider : IAiProvider
 {
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("localai", "LocalAI", 8080, "llama-3.2-1b-instruct:q4_k_m",
-        false, ["llama-3.2-1b-instruct:q4_k_m"], "LA", "https://localai.io/docs/administration/authentication/",
-        hasArtwork: false);
+    public string Id => "localai";
+    public string Name => "LocalAI";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 8080;
+    public string? DefaultModel => "llama-3.2-1b-instruct:q4_k_m";
+    public IReadOnlyList<string>? SuggestedModels { get; } = ["llama-3.2-1b-instruct:q4_k_m"];
+    public string? ApiKeyHelpUrl => "https://localai.io/docs/administration/authentication/";
+    public string? IconKey => null;
+    public string Monogram => "LA";
 
     public string Source => "https://localai.io/docs/start/install/";
 

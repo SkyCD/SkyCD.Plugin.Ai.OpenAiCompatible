@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.KoboldCpp;
 
@@ -15,8 +15,16 @@ internal sealed class KoboldCppProvider : IAiProvider
         _ => null
     };
 
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("koboldcpp", "KoboldCpp", 5001, null, false, null, "KC",
-        "https://github.com/LostRuins/koboldcpp/wiki#can-i-add-authentication", hasArtwork: false);
+    public string Id => "koboldcpp";
+    public string Name => "KoboldCpp";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 5001;
+    public string? DefaultModel => null;
+    public IReadOnlyList<string>? SuggestedModels => null;
+    public string? ApiKeyHelpUrl => "https://github.com/LostRuins/koboldcpp/wiki#can-i-add-authentication";
+    public string? IconKey => null;
+    public string Monogram => "KC";
 
     public string Source => "https://github.com/LostRuins/koboldcpp/releases";
 

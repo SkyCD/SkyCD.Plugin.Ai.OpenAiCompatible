@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
-using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources.Ollama;
 
@@ -19,8 +19,16 @@ internal sealed class OllamaProvider : IAiProvider
         _ => null
     };
 
-    public AiProviderChoice Choice { get; } = AiProviderCatalog.Preset("ollama", "Ollama", 11434, "llama3.2", true,
-        ["llama3.2", "llama3.1", "qwen3", "gemma3", "mistral"], "OL");
+    public string Id => "ollama";
+    public string Name => "Ollama";
+    public string DefaultProtocol => "http";
+    public string DefaultAddress => "127.0.0.1";
+    public int DefaultPort => 11434;
+    public string? DefaultModel => "llama3.2";
+    public IReadOnlyList<string>? SuggestedModels { get; } = ["llama3.2", "llama3.1", "qwen3", "gemma3", "mistral"];
+    public string? ApiKeyHelpUrl => null;
+    public string? IconKey => "llm-backend:ollama";
+    public string Monogram => "OL";
 
     public string Source => "https://github.com/ollama/ollama/releases";
 
