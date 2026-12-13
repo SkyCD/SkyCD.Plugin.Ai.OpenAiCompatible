@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using SkyCD.Plugin.Ai.Provider.Models;
 
 namespace SkyCD.Plugin.Ai.Provider.Sources;
@@ -8,7 +9,7 @@ namespace SkyCD.Plugin.Ai.Provider.Sources;
 /// <summary>Starts an allowlisted local provider server when its CLI is installed.</summary>
 internal static class AiProviderServerLauncher
 {
-    public static string? Start(AiProviderSettings settings)
+    public static string? Start(AiProviderSettings settings, string installRoot)
     {
         var provider = AiProviderCatalog.Find(settings.ProviderId);
         if (provider is null)
@@ -22,6 +23,16 @@ internal static class AiProviderServerLauncher
         }
 
         var executable = FindOnPath(launch.Command);
+        var portableColi = Path.Combine(installRoot, "colibri", "coli");
+        var usePortable = provider.Id == "colibri" && File.Exists(portableColi);
+        if (usePortable)
+        {
+            executable = FindOnPath(OperatingSystem.IsWindows() ? "python" : "python3");
+            if (executable is null)
+            {
+                return "Python was not found on PATH. Colibri needs Python to start its server.";
+            }
+        }
         if (executable is null)
         {
             return $"The '{launch.Command}' command was not found on PATH. Install {provider.Name} or start its server manually.";
@@ -29,12 +40,18 @@ internal static class AiProviderServerLauncher
 
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(executable)
+            var start = new ProcessStartInfo(executable)
             {
-                Arguments = launch.Arguments,
                 UseShellExecute = true,
                 CreateNoWindow = true
-            });
+            };
+            if (usePortable)
+            {
+                start.ArgumentList.Add(portableColi);
+            }
+
+            start.ArgumentList.Add(launch.Arguments);
+            using var process = Process.Start(start);
             return process is null ? $"The {provider.Name} server could not be started." : null;
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException
@@ -44,14 +61,15 @@ internal static class AiProviderServerLauncher
         }
     }
 
-    private static string? FindOnPath(string command)
+    internal static string? FindOnPath(string command)
     {
         var extensions = OperatingSystem.IsWindows()
             ? (System.Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
                 .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             : [string.Empty];
-        foreach (var directory in (System.Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-                     .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var path = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var directory in path.Concat(AdditionalExecutableDirectories()))
         {
             foreach (var extension in extensions)
             {
@@ -64,5 +82,15 @@ internal static class AiProviderServerLauncher
         }
 
         return null;
+    }
+
+    private static string[] AdditionalExecutableDirectories()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return ["/opt/homebrew/bin", "/usr/local/bin"];
+        }
+
+        return OperatingSystem.IsLinux() ? ["/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin"] : [];
     }
 }

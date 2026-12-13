@@ -70,12 +70,35 @@
                 <ComboBox x:Name="AiProviderComboBox"
                           Grid.Column="1"
                           Padding="{DynamicResource SkyComboBoxContentPadding}"
+                          IsEnabled="{Binding CanUseActions}"
                           ItemContainerTheme="{StaticResource AiProviderComboBoxItemTheme}"
                           ItemsSource="{Binding AiProviders}"
                           SelectedItem="{Binding SelectedAiProvider}"
                           ItemTemplate="{StaticResource AiProviderChoiceTemplate}"
                           SelectionBoxItemTemplate="{StaticResource AiProviderChoiceTemplate}" />
             </Grid>
+            <StackPanel Spacing="{DynamicResource SkySpaceXs}" IsVisible="{Binding ShowProviderSource}">
+                <WrapPanel ItemsAlignment="End" ItemSpacing="{DynamicResource SkySpaceSm}"
+                           LineSpacing="{DynamicResource SkySpaceXs}">
+                    <Button Classes="text-action" x:Name="InstallProviderButton"
+                            Content="{i18n:Translate plugins.ai.provider.window.options.provider_installation.install}"
+                            Command="{Binding InstallProviderCommand}" />
+                    <Button Classes="text-action" x:Name="UpdateProviderButton"
+                            Content="{i18n:Translate plugins.ai.provider.window.options.provider_installation.update}"
+                            Command="{Binding UpdateProviderCommand}" />
+                    <Button Classes="text-action" x:Name="UninstallProviderButton"
+                            Content="{i18n:Translate plugins.ai.provider.window.options.provider_installation.uninstall}"
+                            Command="{Binding UninstallProviderCommand}" />
+                </WrapPanel>
+                <Button Classes="pluginLink alignRight"
+                        ToolTip.Tip="{Binding ProviderSource}"
+                        Command="{Binding OpenProviderSourceCommand}">
+                    <TextBlock Text="{Binding ProviderInstallSource}" TextWrapping="Wrap" />
+                </Button>
+                <TextBlock Text="{Binding ProviderInstallStatus}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource SkyStatusInfoForeground}"
+                           IsVisible="{Binding ProviderInstallStatus, Converter={x:Static bindingConverters:StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
             <Grid ColumnSpacing="{DynamicResource SkySpaceSm}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />

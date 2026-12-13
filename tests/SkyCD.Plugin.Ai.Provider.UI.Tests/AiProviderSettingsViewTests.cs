@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -137,7 +138,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
             var checkBox = window.GetVisualDescendants().OfType<CheckBox>()
                 .Single(box => box.IsEffectivelyVisible);
             var actions = window.GetVisualDescendants().OfType<WrapPanel>()
-                .Single(panel => panel.GetVisualDescendants().OfType<Button>().Any());
+                .Last(panel => panel.GetVisualDescendants().OfType<Button>().Any());
 
             Assert.NotEmpty(fields);
             var fieldX = fields[0].TranslatePoint(default, window)!.Value.X;
@@ -151,6 +152,46 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en", "Install", "Update", "Uninstall")]
+    [InlineData("lt", "Įdiegti", "Atnaujinti", "Pašalinti")]
+    public void InstallationActionsFollowProviderSelection(string culture, string install, string update, string uninstall)
+    {
+        using var viewModel = CreatePageViewModel();
+        var view = new AiProviderSettingsView(viewModel);
+        var previousCulture = LocalizationService.Current.CurrentCulture;
+        LocalizationService.Current.SetCulture(CultureInfo.GetCultureInfo(culture));
+        var window = new Window { Content = view, Width = 410, Height = 620 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var actions = new[] { "InstallProviderButton", "UpdateProviderButton", "UninstallProviderButton" }
+                .Select(name => Assert.IsType<Button>(view.FindControl<Button>(name))).ToArray();
+            Assert.All(actions, action => Assert.True(action.IsEffectivelyVisible));
+            Assert.All(actions, action => Assert.True(action.IsEffectivelyEnabled));
+            Assert.Equal(new[] { install, update, uninstall }, actions.Select(action => action.Content as string));
+            Assert.All(actions, action =>
+            {
+                var point = action.TranslatePoint(new Point(action.Bounds.Width, 0), window)!.Value;
+                Assert.InRange(point.X, 0, window.ClientSize.Width);
+            });
+
+            viewModel.IsBusy = true;
+            Assert.All(actions, action => Assert.False(action.IsEffectivelyEnabled));
+            viewModel.IsBusy = false;
+
+            viewModel.SelectedAiProvider = AiProviderCatalog.Find("custom");
+            window.UpdateLayout();
+            Assert.All(actions, action => Assert.False(action.IsEffectivelyVisible));
+        }
+        finally
+        {
+            window.Close();
+            LocalizationService.Current.SetCulture(previousCulture);
         }
     }
 

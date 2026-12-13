@@ -44,17 +44,22 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
     private readonly ITranslationProvider? translations;
 
     public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null)
-        : this(DefaultConfigurationPath(), logger: logger, translations: translations)
+        : this(DefaultConfigurationPath(), logger: logger, translations: translations,
+            providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SkyCD", "ai-provider-installations"))
     {
     }
 
     internal AiProviderPlugin(string configurationPath, HttpClient? httpClient = null, ILogger? logger = null,
-        ITranslationProvider? translations = null)
+        ITranslationProvider? translations = null, string? providerInstallRoot = null)
     {
         store = new AiProviderSettingsStore(configurationPath);
+        ProviderInstallRoot = providerInstallRoot ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "ai-provider-installations");
         client = new AiProviderClient(httpClient, logger);
         this.translations = translations;
     }
+
+    internal string ProviderInstallRoot { get; }
 
     public string ImplementationId => "provider";
 
@@ -260,7 +265,7 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(settings);
-        return Task.FromResult(AiProviderServerLauncher.Start(settings));
+        return Task.FromResult(AiProviderServerLauncher.Start(settings, ProviderInstallRoot));
     }
 
     private static DescriptionGenerationPlan Unavailable(string providerName, string? model, string reason) =>

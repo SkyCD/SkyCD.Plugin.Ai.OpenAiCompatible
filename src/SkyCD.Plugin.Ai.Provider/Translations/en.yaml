@@ -36,3 +36,21 @@ exceptions:
             unsupported_ai_provider_exception: "Select a supported AI provider."
             unsupported_provider_message_format_exception: "The provider returned an unsupported message format."
             unsupported_provider_output_media_type_exception: "The selected provider can only return plain text through this API."
+window:
+  options:
+    provider_installation:
+      install: "Install"
+      update: "Update"
+      uninstall: "Uninstall"
+      source: "Installation source: {0} ↗"
+      unsupported: "Manual setup on this platform ↗"
+message:
+  options:
+    provider_installation:
+      running: "Managing {0} with {1}…"
+      exit_code: "{1} could not complete the operation for {0} (exit code {2})."
+      removed: "{0} was removed."
+      portable_ready: "{0} is available in {1}. Open the source link for setup instructions."
+      ready: "{1} finished preparing {0}. Open the source link for server setup."
+      installer_missing: "{0} was not found on PATH. Open the source link for manual setup."
+      failed: "Could not manage {0}: {1}"
