@@ -66,6 +66,27 @@ public sealed class AiProviderSettingsViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void ProviderFormUsesTheHostOptionsSurface()
+    {
+        using var viewModel = CreatePageViewModel();
+        var view = new AiProviderSettingsView(viewModel);
+        var window = ShowView(view);
+        try
+        {
+            var picker = Assert.IsType<ComboBox>(view.FindControl<ComboBox>("AiProviderComboBox"));
+            var formContainers = picker.GetVisualAncestors().TakeWhile(ancestor => ancestor != view)
+                .OfType<Border>();
+
+            Assert.All(formContainers, border =>
+                Assert.True(border.Background is null || border.Background.Opacity == 0));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void AiSettingsRows_ShareOneLabelWidth()
     {
         using var viewModel = CreatePageViewModel();
