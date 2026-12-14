@@ -1180,19 +1180,19 @@
           "IconifyBundle.Twemoji": "0.3.1"
         }
       },
-      "SkyCD.Plugin.Feature.Translation.Contracts": {
-        "type": "Transitive",
-        "resolved": "0.2.0",
-        "contentHash": "Li+3w5IKjYFbmQjKTJQhoJokHn72Rz0d34it0JydUZfbxA4flk29b972CyNEOd/46K04SL/R5xxpFF8FtHFzOg=="
-      },
-      "SkyCD.Plugin.Imaging": {
+      "SkyCD.Media.Imaging": {
         "type": "Transitive",
         "resolved": "0.1.0",
-        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "contentHash": "2jLgj9WKabfuh7/C5omVg4ytaXw9ILmiOLZ6cY8yaUsYptHbtkwLeUZuf74aHgUakmsmMZj4ZIqxhow4rDNy+A==",
         "dependencies": {
           "SkiaSharp": "3.119.4",
           "SkiaSharp.NativeAssets.Linux": "3.119.4"
         }
+      },
+      "SkyCD.Plugin.Feature.Translation.Contracts": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "Li+3w5IKjYFbmQjKTJQhoJokHn72Rz0d34it0JydUZfbxA4flk29b972CyNEOd/46K04SL/R5xxpFF8FtHFzOg=="
       },
       "SkyCD.Resource.Icons.LlmBackends": {
         "type": "Transitive",
@@ -1694,7 +1694,7 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "DryIoc.dll": "[5.4.3, )",
           "SkiaSharp": "[3.119.4, )",
-          "SkyCD.Plugin.Imaging": "[0.1.0, )",
+          "SkyCD.Media.Imaging": "[0.1.0, )",
           "SkyCD.Resource.Icons.LlmBackends": "[0.2.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.73, 3.0.0-alpha.73]",
           "ZstdSharp.Port": "[0.9.1, )"
