@@ -13,44 +13,40 @@ internal static class ProviderTextFailures
     internal static AiGenerationException FromProviderError(AiProviderException exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return new AiGenerationException(Classify(exception.Message), exception.Message, exception);
-    }
-
-    internal static AiFailureKind Classify(string message)
-    {
+        var message = exception.Message;
         if (message.Contains("no longer configured", StringComparison.OrdinalIgnoreCase))
         {
-            return AiFailureKind.TargetUnavailable;
+            return new AiTargetUnavailableException(exception);
         }
 
         if (message.Contains("request timed out", StringComparison.OrdinalIgnoreCase))
         {
-            return AiFailureKind.TimedOut;
+            return new AiTimedOutException(exception);
         }
 
         if (message.Contains("empty generated text", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("empty description", StringComparison.OrdinalIgnoreCase))
         {
-            return AiFailureKind.EmptyResult;
+            return new AiEmptyResultException(exception);
         }
 
         if (message.Contains("could not be reached", StringComparison.OrdinalIgnoreCase))
         {
-            return AiFailureKind.NetworkUnreachable;
+            return new AiNetworkUnreachableException(exception);
         }
 
         if (TryParseStatus(message, out var status))
         {
             return status switch
             {
-                401 => AiFailureKind.AuthenticationRequired,
-                429 => AiFailureKind.RateLimited,
-                400 or 402 or 403 or 404 or 422 => AiFailureKind.RequestRejected,
-                _ => AiFailureKind.Unknown
+                401 => new AiAuthenticationRequiredException(exception),
+                429 => new AiRateLimitedException(exception),
+                400 or 402 or 403 or 404 or 422 => new AiRequestRejectedException(exception),
+                _ => new AiUnknownFailureException(exception)
             };
         }
 
-        return AiFailureKind.Unknown;
+        return new AiUnknownFailureException(exception);
     }
 
     private static bool TryParseStatus(string message, out int status)

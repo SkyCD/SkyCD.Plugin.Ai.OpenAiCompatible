@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,24 +14,24 @@ namespace SkyCD.Plugin.Ai.Provider.Tests;
 public sealed class ProviderTextFailureMappingTests
 {
     [Theory]
-    [InlineData("the selected text-generation model is no longer configured", AiFailureKind.TargetUnavailable)]
-    [InlineData("the provider request timed out", AiFailureKind.TimedOut)]
-    [InlineData("the provider returned empty generated text", AiFailureKind.EmptyResult)]
-    [InlineData("the provider returned an empty description", AiFailureKind.EmptyResult)]
-    [InlineData("the provider could not be reached (No such host is known.)", AiFailureKind.NetworkUnreachable)]
-    [InlineData("the provider returned 401 Unauthorized", AiFailureKind.AuthenticationRequired)]
-    [InlineData("the provider returned 403 Forbidden: bad key", AiFailureKind.RequestRejected)]
-    [InlineData("the provider returned 429 Too Many Requests", AiFailureKind.RateLimited)]
-    [InlineData("the provider returned 400 Bad Request", AiFailureKind.RequestRejected)]
-    [InlineData("the provider returned 500 Internal Server Error", AiFailureKind.Unknown)]
-    [InlineData("the provider returned junk", AiFailureKind.Unknown)]
-    [InlineData("something entirely different", AiFailureKind.Unknown)]
-    public void ProviderErrorsMapToFailureKinds(string message, AiFailureKind kind)
+    [InlineData("the selected text-generation model is no longer configured", typeof(AiTargetUnavailableException))]
+    [InlineData("the provider request timed out", typeof(AiTimedOutException))]
+    [InlineData("the provider returned empty generated text", typeof(AiEmptyResultException))]
+    [InlineData("the provider returned an empty description", typeof(AiEmptyResultException))]
+    [InlineData("the provider could not be reached (No such host is known.)", typeof(AiNetworkUnreachableException))]
+    [InlineData("the provider returned 401 Unauthorized", typeof(AiAuthenticationRequiredException))]
+    [InlineData("the provider returned 403 Forbidden: bad key", typeof(AiRequestRejectedException))]
+    [InlineData("the provider returned 429 Too Many Requests", typeof(AiRateLimitedException))]
+    [InlineData("the provider returned 400 Bad Request", typeof(AiRequestRejectedException))]
+    [InlineData("the provider returned 500 Internal Server Error", typeof(AiUnknownFailureException))]
+    [InlineData("the provider returned junk", typeof(AiUnknownFailureException))]
+    [InlineData("something entirely different", typeof(AiUnknownFailureException))]
+    public void ProviderErrorsMapToFailureTypes(string message, Type expectedType)
     {
         var cause = new TestAiProviderException(message);
         var failure = ProviderTextFailures.FromProviderError(cause);
 
-        Assert.Equal(kind, failure.Kind);
+        Assert.IsType(expectedType, failure);
         Assert.Same(cause, failure.InnerException);
     }
 
@@ -53,10 +54,9 @@ public sealed class ProviderTextFailureMappingTests
         var service = Assert.Single(plugin.AvailableAIServiceProviders);
         plugin.SaveSettings(plugin.GetSettings() with { Model = "changed" });
 
-        var exception = await Assert.ThrowsAsync<AiGenerationException>(() =>
+        await Assert.ThrowsAsync<AiTargetUnavailableException>(() =>
             service.AskAsync("Hello", "Translate.", cancellationToken: CancellationToken.None));
 
-        Assert.Equal(AiFailureKind.TargetUnavailable, exception.Kind);
     }
 }
 

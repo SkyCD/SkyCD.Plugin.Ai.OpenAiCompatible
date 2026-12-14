@@ -93,7 +93,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
 
     public AiProviderSettings GetSettings() => store.Read();
 
-    public IReadOnlyList<IAIService> AvailableAIServiceProviders
+    public IReadOnlyList<IArtificialIntelligenceService> AvailableAIServiceProviders
     {
         get
         {
@@ -123,8 +123,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
         var settings = store.Read();
         if (!settings.Enabled || !string.Equals(ServiceId(settings), id, StringComparison.Ordinal))
         {
-            throw new AiGenerationException(AiFailureKind.TargetUnavailable,
-                "the selected AI service is no longer configured");
+            throw new AiTargetUnavailableException();
         }
 
         try
@@ -160,7 +159,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
     }
 
     private sealed class OpenAIService(AiProviderPlugin plugin, string id, string name, string model,
-        string processingDestination, byte[] icon) : IAIService
+        string processingDestination, byte[] icon) : IArtificialIntelligenceService
     {
         public string Id => id;
         public string Name => name;
