@@ -2,6 +2,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Provider.Models;
 using SkyCD.Plugin.Ai.Provider.Sources.Ollama;
 
@@ -10,7 +14,8 @@ namespace SkyCD.Plugin.Ai.Provider.Sources;
 /// <summary>Starts an allowlisted local provider server when its CLI is installed.</summary>
 internal static class AiProviderServerLauncher
 {
-    public static string? Start(AiProviderSettings settings, string installRoot)
+    public static async Task<string?> StartAsync(AiProviderSettings settings, string installRoot,
+        IRuntimeManager? runtimes, CancellationToken cancellationToken)
     {
         var provider = AiProviderCatalog.Find(settings.ProviderId);
         if (provider is null)
@@ -27,21 +32,23 @@ internal static class AiProviderServerLauncher
                          ?? FindOnPath(launch.Command);
         var portableColi = Path.Combine(installRoot, "colibri", "coli");
         var usePortable = provider.Id == "colibri" && File.Exists(portableColi);
-        if (usePortable)
-        {
-            executable = FindOnPath(OperatingSystem.IsWindows() ? "python" : "python3");
-            if (executable is null)
-            {
-                return "Python was not found on PATH. Colibri needs Python to start its server.";
-            }
-        }
-        if (executable is null)
-        {
-            return $"The '{launch.Command}' command was not found on PATH. Install {provider.Name} or start its server manually.";
-        }
-
         try
         {
+            if (usePortable)
+            {
+                executable = runtimes is null
+                    ? FindOnPath(OperatingSystem.IsWindows() ? "python" : "python3")
+                    : await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, cancellationToken: cancellationToken);
+                if (executable is null)
+                    return runtimes is null
+                        ? "Python was not found on PATH. Colibri needs Python to start its server."
+                        : "Colibri needs Python to start its server. Check the selected runtime in SkyCD Options.";
+            }
+            if (executable is null)
+            {
+                return $"The '{launch.Command}' command was not found on PATH. Install {provider.Name} or start its server manually.";
+            }
+
             var start = new ProcessStartInfo(executable)
             {
                 UseShellExecute = true,
@@ -57,7 +64,7 @@ internal static class AiProviderServerLauncher
             return process is null ? $"The {provider.Name} server could not be started." : null;
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException
-                                              or UnauthorizedAccessException or InvalidOperationException)
+                                              or UnauthorizedAccessException or InvalidOperationException or HttpRequestException)
         {
             return $"The {provider.Name} server could not be started: {exception.Message}";
         }
