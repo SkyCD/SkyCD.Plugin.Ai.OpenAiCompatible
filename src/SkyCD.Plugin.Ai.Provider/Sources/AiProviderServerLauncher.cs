@@ -38,7 +38,7 @@ internal static class AiProviderServerLauncher
             {
                 executable = runtimes is null
                     ? FindOnPath(OperatingSystem.IsWindows() ? "python" : "python3")
-                    : await runtimes.ResolvePathAsync(RuntimeKind.Python, cancellationToken: cancellationToken);
+                    : await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, cancellationToken: cancellationToken);
                 if (executable is null)
                     return runtimes is null
                         ? "Python was not found on PATH. Colibri needs Python to start its server."
