@@ -35,11 +35,11 @@
           "SkiaSharp.NativeAssets.macOS": "3.119.4"
         }
       },
-      "SkyCD.Plugin.Imaging": {
+      "SkyCD.Media.Imaging": {
         "type": "Direct",
         "requested": "[0.1.0, )",
         "resolved": "0.1.0",
-        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "contentHash": "2jLgj9WKabfuh7/C5omVg4ytaXw9ILmiOLZ6cY8yaUsYptHbtkwLeUZuf74aHgUakmsmMZj4ZIqxhow4rDNy+A==",
         "dependencies": {
           "SkiaSharp": "3.119.4",
           "SkiaSharp.NativeAssets.Linux": "3.119.4"
@@ -53,9 +53,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.70, 3.0.0-alpha.70]",
-        "resolved": "3.0.0-alpha.70",
-        "contentHash": "C2upfkhEQ4MkfE8ZPlEuHBukxPLNc3bg8IBvjA+1ulGMW7C8msRJUNZPKgv8lKGeDQyJXP54uqBKDS04LtUd6w=="
+        "requested": "[3.0.0-alpha.72, 3.0.0-alpha.72]",
+        "resolved": "3.0.0-alpha.72",
+        "contentHash": "tB2JMP8tvoFyDJzm010Jfv1srfl7spo1ecuDyn60cvxorPJWqcpqQvpvQyjqMmBIP/LYpXMg9i2nm3N36iWNCw=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",

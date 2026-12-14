@@ -1,7 +1,7 @@
 using System;
 using SkiaSharp;
 using SkyCD.Plugin.Ai.Provider.Exceptions;
-using SkyCD.Plugin.Imaging;
+using SkyCD.Media.Imaging;
 
 namespace SkyCD.Plugin.Ai.Provider.Export;
 
