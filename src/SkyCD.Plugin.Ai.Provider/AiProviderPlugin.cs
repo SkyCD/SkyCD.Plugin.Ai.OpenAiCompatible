@@ -15,6 +15,7 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Localization;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.UI.Localization;
@@ -40,23 +41,25 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
 
     private readonly AiProviderSettingsStore store;
     private readonly AiProviderClient client;
+    private readonly IRuntimeManager? runtimes;
 
     private readonly ITranslationProvider? translations;
 
-    public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null)
+    public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null, IRuntimeManager? runtimes = null)
         : this(DefaultConfigurationPath(), logger: logger, translations: translations,
             providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SkyCD", "ai-provider-installations"))
+                "SkyCD", "ai-provider-installations"), runtimes: runtimes)
     {
     }
 
     internal AiProviderPlugin(string configurationPath, HttpClient? httpClient = null, ILogger? logger = null,
-        ITranslationProvider? translations = null, string? providerInstallRoot = null)
+        ITranslationProvider? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null)
     {
         store = new AiProviderSettingsStore(configurationPath);
         ProviderInstallRoot = providerInstallRoot ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "ai-provider-installations");
         client = new AiProviderClient(httpClient, logger);
         this.translations = translations;
+        this.runtimes = runtimes;
     }
 
     internal string ProviderInstallRoot { get; }
@@ -265,7 +268,7 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(settings);
-        return Task.FromResult(AiProviderServerLauncher.Start(settings, ProviderInstallRoot));
+        return AiProviderServerLauncher.StartAsync(settings, ProviderInstallRoot, runtimes, cancellationToken);
     }
 
     private static DescriptionGenerationPlan Unavailable(string providerName, string? model, string reason) =>
