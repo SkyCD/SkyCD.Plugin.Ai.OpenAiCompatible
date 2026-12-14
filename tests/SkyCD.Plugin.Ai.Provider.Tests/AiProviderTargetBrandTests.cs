@@ -7,15 +7,15 @@ using Xunit;
 namespace SkyCD.Plugin.Ai.Provider.Tests;
 
 /// <summary>
-/// Issue #2562: text targets advertise the provider artwork key so consumers can show
+/// Issue #2562: services expose the provider image bytes so consumers can show
 /// an identifying icon instead of the neutral glyph.
 /// </summary>
 public sealed class AiProviderTargetBrandTests
 {
     [Theory]
-    [InlineData("ollama", "llm-backend:ollama")]
-    [InlineData("custom", null)]
-    public void TargetsCarryProviderArtworkKey(string providerId, string? brand)
+    [InlineData("ollama", true)]
+    [InlineData("custom", false)]
+    public void TargetsCarryProviderArtworkBytes(string providerId, bool hasIcon)
     {
         using var workspace = new TestWorkspace();
         var preset = AiProviderCatalog.Find(providerId)!;
@@ -33,8 +33,9 @@ public sealed class AiProviderTargetBrandTests
         var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
         Assert.Equal(preset.Name + " · test-model", target.Name);
-        Assert.Equal(brand, target.Icon?.ArtworkKey);
-        Assert.Null(target.Icon?.MonochromePaths);
+        Assert.Equal(hasIcon, target.Icon.Length > 0);
+        if (hasIcon)
+            Assert.Equal(new byte[] { 137, 80, 78, 71 }, target.Icon[..4]);
 
     }
 }

@@ -1,3 +1,4 @@
+using SkyCD.Resource.Icons.LlmBackends;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -107,7 +108,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
                 var endpoint = AiProviderCatalog.BuildEndpoint(settings);
                 return [new OpenAIService(this, ServiceId(settings), $"{provider.Name} · {settings.Model}",
                     settings.Model, new Uri(endpoint).GetLeftPart(UriPartial.Authority),
-                    new AIServiceIcon(provider.IconKey))];
+                    ReadServiceIcon(provider.Id))];
             }
             catch (Exception exception) when (exception is AiProviderException or IOException or UnauthorizedAccessException)
             {
@@ -147,14 +148,25 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)));
     }
 
+    private static byte[] ReadServiceIcon(string providerId)
+    {
+        using var resource = BackendIcons.OpenPng(providerId, 16);
+        if (resource is null)
+            return [];
+
+        using var bytes = new MemoryStream();
+        resource.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
     private sealed class OpenAIService(AiProviderPlugin plugin, string id, string name, string model,
-        string processingDestination, AIServiceIcon icon) : IAIService
+        string processingDestination, byte[] icon) : IAIService
     {
         public string Id => id;
         public string Name => name;
         public string Model => model;
         public AIReasoning Reasoning => AIReasoning.Default;
-        public AIServiceIcon Icon => icon;
+        public byte[] Icon => icon;
         public string ProcessingDestination => processingDestination;
         public IReadOnlyList<string> AttachmentMediaTypes => ["image/*"];
 
