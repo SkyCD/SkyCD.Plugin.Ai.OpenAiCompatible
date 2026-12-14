@@ -1,7 +1,8 @@
 # OpenAI-Compatible AI Provider
 
 Install **OpenAI-Compatible AI Provider** from the SkyCD Marketplace.
-nThe configured model is available to AI Media Descriptions, Translation, and AI Content Filtering.
+
+The configured model is available to AI Media Descriptions, Translation, and AI Content Filtering.
 
 Build with .NET 10 and SkyCD `main` checked out at .host/SkyCD. Run dotnet test -c Release.
 
