@@ -165,7 +165,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
         public string Id => id;
         public string Name => name;
         public string Model => model;
-        public AIReasoning Reasoning => AIReasoning.Default;
+        public AIReasoningLevel Reasoning => AIReasoningLevel.None;
         public byte[] Icon => icon;
         public string ProcessingDestination => processingDestination;
         public IReadOnlyList<string> AttachmentMediaTypes => ["image/*"];
