@@ -48,7 +48,7 @@ public sealed class AiProviderPluginTests : IDisposable
 
         var service = Assert.Single(plugin.AvailableAIServiceProviders);
         Assert.Equal("Ollama · llama3.2", service.Name);
-        Assert.Equal("http://127.0.0.1:11434", service.ProcessingDestination);
+        Assert.Equal("http://127.0.0.1:11434", service.ProcessingLocation);
         Assert.Equal("llama3.2", service.Model);
         Assert.Contains("image/*", service.AttachmentMediaTypes);
     }
@@ -67,7 +67,7 @@ public sealed class AiProviderPluginTests : IDisposable
             Model = "local-model"
         });
 
-        Assert.Equal("http://192.168.1.50:8000", Assert.Single(plugin.AvailableAIServiceProviders).ProcessingDestination);
+        Assert.Equal("http://192.168.1.50:8000", Assert.Single(plugin.AvailableAIServiceProviders).ProcessingLocation);
     }
 
     [Fact]

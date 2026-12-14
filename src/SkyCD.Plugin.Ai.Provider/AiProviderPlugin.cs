@@ -168,7 +168,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
         public bool? IsThinking => null;
         public long ContextWindow => 0;
         public byte[] Icon => icon;
-        public string ProcessingDestination => processingDestination;
+        public string ProcessingLocation => processingDestination;
         public IReadOnlyList<string> AttachmentMediaTypes => ["image/*"];
 
         public Task<AIResponse> AskAsync(string text, string? instructions = null, AttachedFile[]? files = null,
