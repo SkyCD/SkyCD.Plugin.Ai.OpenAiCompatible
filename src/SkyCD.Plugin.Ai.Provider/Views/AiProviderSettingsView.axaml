@@ -200,17 +200,6 @@
                     <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{i18n:Translate core.window.general.ai_provider_output_language}"
-                           VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1"
-                          ItemsSource="{Binding AiProviderLanguages}"
-                          SelectedItem="{Binding AiProviderLanguage}" />
-            </Grid>
-            <Grid ColumnSpacing="{DynamicResource SkySpaceSm}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="{StaticResource SkyFormLabelWidth}" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
                 <CheckBox Grid.Column="1"
                           Content="{i18n:Translate core.window.general.ai_provider_resize_images}"
                           IsChecked="{Binding AiProviderResizeLargeImages}" />

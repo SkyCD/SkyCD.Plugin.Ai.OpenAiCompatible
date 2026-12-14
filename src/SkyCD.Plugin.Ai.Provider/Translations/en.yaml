@@ -11,7 +11,6 @@ exceptions:
             ai_provider_timeout_exception: "The provider request timed out."
             ai_provider_unreachable_exception: "The AI provider could not be reached."
             cached_image_decode_failure_exception: "Could not decode a cached image preview."
-            empty_provider_description_exception: "The provider returned an empty description."
             empty_provider_generated_text_exception: "The provider returned empty generated text."
             invalid_https_port_exception: "Port 80 cannot be used with HTTPS."
             invalid_provider_address_exception: "Enter a host name or address without a protocol, port or path."
@@ -19,15 +18,12 @@ exceptions:
             invalid_provider_configuration_exception: "The AI provider configuration is invalid."
             invalid_provider_output_limit_exception: "Enter an output limit between 1 and 8,000 characters."
             invalid_provider_port_exception: "Enter a port between 1 and 65,535."
-            invalid_provider_prompt_exception: "The prompt is invalid."
             invalid_provider_protocol_exception: "Select HTTP or HTTPS."
             invalid_provider_timeout_exception: "Enter a timeout between 5 and 300 seconds."
             missing_ai_model_exception: "Enter or select a model."
-            missing_output_language_exception: "Enter an output language."
             missing_provider_choices_exception: "The provider returned no choices. Check the model and endpoint."
             missing_provider_message_content_exception: "The provider response has no message content."
             missing_provider_model_list_exception: "The provider returned no model list."
-            no_permitted_provider_context_exception: "No permitted filename, text or image context is available."
             provider_configuration_read_failure_exception: "Could not read the AI provider configuration."
             provider_configuration_too_large_exception: "The configuration exceeds 64 KiB."
             provider_docker_detection_exception: "Docker could not list provider installations."
@@ -35,8 +31,8 @@ exceptions:
             resized_image_allocation_failure_exception: "Could not allocate memory for the resized image."
             resized_image_encoding_failure_exception: "Could not encode the resized image."
             unsupported_ai_provider_exception: "Select a supported AI provider."
+            unsupported_provider_attachment_exception: "The selected provider requires a nonempty image attachment."
             unsupported_provider_message_format_exception: "The provider returned an unsupported message format."
-            unsupported_provider_output_media_type_exception: "The selected provider can only return plain text through this API."
 window:
   options:
     provider_installation:

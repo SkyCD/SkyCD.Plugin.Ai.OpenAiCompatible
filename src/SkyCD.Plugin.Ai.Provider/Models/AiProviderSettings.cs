@@ -45,23 +45,17 @@ public sealed record AiProviderSettings
     /// <summary>Model identifier sent with each request.</summary>
     public string Model { get; init; } = "llama3.2";
 
-    /// <summary>Requested output language.</summary>
-    public string Language { get; init; } = "English";
-
     /// <summary>Whether cached images larger than 448 × 448 are downscaled before sending.</summary>
     public bool ResizeLargeImages { get; init; } = true;
 
     /// <summary>Whether generation is allowed; saving from the configuration page enables it.</summary>
     public bool Enabled { get; init; }
 
-    /// <summary>Maximum description length in characters.</summary>
+    /// <summary>Maximum response length in characters.</summary>
     public int MaxOutputCharacters { get; init; } = 2000;
 
     /// <summary>HTTP request timeout in seconds.</summary>
     public int TimeoutSeconds { get; init; } = 90;
-
-    /// <summary>Instruction sent with every generation request.</summary>
-    public string Prompt { get; init; } = "Write a concise factual description of this file. Do not invent facts.";
 }
 
 /// <summary>Outcome of a provider connection check, including the models reported by the provider.</summary>

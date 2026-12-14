@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -41,13 +40,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             AiProviders.Add(provider);
         }
 
-        foreach (var language in LocalizationService.Current.GetAvailableLanguages()
-                     .Select(static language => language.DisplayName)
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            AiProviderLanguages.Add(language);
-        }
-
         try
         {
             ApplySettings(plugin.GetSettings());
@@ -62,7 +54,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     public ObservableCollection<AiProviderChoice> AiProviders { get; } = [];
     public ObservableCollection<string> AiProviderProtocols { get; } = ["http", "https"];
     public ObservableCollection<string> AiProviderModels { get; } = [];
-    public ObservableCollection<string> AiProviderLanguages { get; } = [];
 
     [ObservableProperty] private AiProviderChoice? selectedAiProvider;
     [ObservableProperty] private string aiProviderProtocol = "https";
@@ -72,7 +63,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     [ObservableProperty] private string aiProviderApiKey = string.Empty;
     [ObservableProperty] private string aiProviderEndpointUrl = string.Empty;
     [ObservableProperty] private string aiProviderModel = string.Empty;
-    [ObservableProperty] private string aiProviderLanguage = "English";
     [ObservableProperty] private bool aiProviderResizeLargeImages = true;
     [ObservableProperty] private bool canStartServer;
     [ObservableProperty] private string connectionStatus = string.Empty;
@@ -144,13 +134,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
             AiProviderModel = settings.Model;
             AddModel(settings.Model);
-            var resolvedLanguage = ResolveLanguage(settings.Language);
-            if (!AiProviderLanguages.Contains(resolvedLanguage, StringComparer.OrdinalIgnoreCase))
-            {
-                AiProviderLanguages.Add(resolvedLanguage);
-            }
-
-            AiProviderLanguage = resolvedLanguage;
             AiProviderResizeLargeImages = settings.ResizeLargeImages;
             CanStartServer = SelectedAiProvider?.CanStartServer == true;
             ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderNotChecked);
@@ -171,7 +154,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         Port = AiProviderPort,
         ApiKey = AiProviderApiKey ?? string.Empty,
         Model = AiProviderModel?.Trim() ?? string.Empty,
-        Language = AiProviderLanguage,
         ResizeLargeImages = AiProviderResizeLargeImages,
         Enabled = enabled
     };
@@ -546,168 +528,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         CheckAiProviderConnectionCommand.NotifyCanExecuteChanged();
         RefreshAiProviderModelsCommand.NotifyCanExecuteChanged();
         StartAiProviderServerCommand.NotifyCanExecuteChanged();
-    }
-
-    /// <summary>Display name of the active UI culture as listed in the output-language choices.</summary>
-    private string GetUiLanguage()
-    {
-        var culture = LocalizationService.Current.CurrentCulture;
-        foreach (var language in AiProviderLanguages)
-        {
-            if (LanguageCultureMatches(language, null, culture))
-            {
-                return language;
-            }
-        }
-
-        return AiProviderLanguages.FirstOrDefault() ?? AiProviderLanguage;
-    }
-
-    private static bool LanguageCultureMatches(string displayName, string? cultureCode, CultureInfo culture)
-    {
-        if (!string.IsNullOrWhiteSpace(cultureCode) &&
-            string.Equals(cultureCode.Trim(), culture.Name, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return TryResolveLanguageCulture(displayName) is { } resolved &&
-               string.Equals(resolved.Name, culture.Name, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Maps a saved language value to a listed entry: exact match first, then a culture-based
-    /// match (so a plain <c>English</c> finds <c>English (US)</c>), otherwise the value is
-    /// returned verbatim so an entry saved elsewhere stays selectable.
-    /// </summary>
-    private string ResolveLanguage(string? saved)
-    {
-        if (string.IsNullOrWhiteSpace(saved))
-        {
-            return GetUiLanguage();
-        }
-
-        var trimmed = saved.Trim();
-        var exact = AiProviderLanguages.FirstOrDefault(entry =>
-            string.Equals(entry, trimmed, StringComparison.OrdinalIgnoreCase));
-        if (exact is not null)
-        {
-            return exact;
-        }
-
-        if (TryResolveLanguageCulture(trimmed) is { } savedCulture)
-        {
-            var byCulture = AiProviderLanguages.FirstOrDefault(entry =>
-                TryResolveLanguageCulture(entry) is { } entryCulture &&
-                string.Equals(entryCulture.Name, savedCulture.Name, StringComparison.OrdinalIgnoreCase));
-            if (byCulture is not null)
-            {
-                return byCulture;
-            }
-        }
-
-        return trimmed;
-    }
-
-    private static readonly Lazy<IReadOnlyList<CultureInfo>> SpecificCultures = new(() =>
-        CultureInfo.GetCultures(CultureTypes.SpecificCultures));
-
-    /// <summary>
-    /// Resolves a language name to a culture: plain English/Lithuanian names, parenthesized or
-    /// dashed display variants (<c>English (US)</c>), culture codes, or the culture whose
-    /// English or native name matches. Returns null when nothing matches.
-    /// </summary>
-    private static CultureInfo? TryResolveLanguageCulture(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return null;
-        }
-
-        var normalized = name.Trim();
-        if (normalized.Equals("English", StringComparison.OrdinalIgnoreCase))
-        {
-            return CultureInfo.GetCultureInfo("en-US");
-        }
-
-        if (normalized.Equals("Lithuanian", StringComparison.OrdinalIgnoreCase))
-        {
-            return CultureInfo.GetCultureInfo("lt-LT");
-        }
-
-        var stripped = StripLanguageSuffix(normalized);
-        if (!stripped.Equals(normalized, StringComparison.Ordinal))
-        {
-            var byBase = TryResolveLanguageCulture(stripped);
-            if (byBase is not null)
-            {
-                return byBase;
-            }
-        }
-
-        if (LooksLikeCultureCode(normalized))
-        {
-            try
-            {
-                return CultureInfo.GetCultureInfo(normalized);
-            }
-            catch (CultureNotFoundException)
-            {
-                return null;
-            }
-        }
-
-        foreach (var culture in SpecificCultures.Value)
-        {
-            if (MatchesCultureName(normalized, culture))
-            {
-                return culture;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool MatchesCultureName(string normalized, CultureInfo culture) =>
-        MatchesCandidateName(normalized, culture.Name) ||
-        MatchesCandidateName(normalized, culture.EnglishName) ||
-        MatchesCandidateName(normalized, culture.NativeName);
-
-    private static bool MatchesCandidateName(string normalized, string candidate) =>
-        normalized.Equals(candidate, StringComparison.OrdinalIgnoreCase) ||
-        normalized.Equals(StripLanguageSuffix(candidate), StringComparison.OrdinalIgnoreCase);
-
-    private static string StripLanguageSuffix(string name)
-    {
-        var bracket = name.IndexOf('(');
-        if (bracket > 0)
-        {
-            return name[..bracket].Trim();
-        }
-
-        var dash = name.IndexOf('-');
-        return dash > 0 ? name[..dash].Trim() : name;
-    }
-
-    private static bool LooksLikeCultureCode(string value)
-    {
-        foreach (var part in value.Split('-'))
-        {
-            if (part.Length < 2)
-            {
-                return false;
-            }
-
-            foreach (var character in part)
-            {
-                if (!char.IsLetterOrDigit(character))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return value.Contains('-', StringComparison.Ordinal) || value.Length is 2 or 3;
     }
 
     public void Dispose()

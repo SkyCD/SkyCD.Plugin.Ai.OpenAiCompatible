@@ -96,7 +96,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         try
         {
             var widths = SettingsRowLabelWidths(window);
-            Assert.True(widths.Length >= 7, $"Expected the provider settings rows, found {widths.Length}.");
+            Assert.True(widths.Length >= 6, $"Expected the provider settings rows, found {widths.Length}.");
             Assert.All(widths, width => Assert.InRange(width, 187.5, 188.5));
             Assert.Single(widths.Distinct().ToArray());
         }

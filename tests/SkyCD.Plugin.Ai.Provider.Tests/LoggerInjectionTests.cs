@@ -26,7 +26,7 @@ public sealed class LoggerInjectionTests
         var client = new AiProviderClient(new HttpClient(new StubHandler(HttpStatusCode.OK,
             """{"choices":[{"message":{"content":"ok"}}]}""")), logger);
 
-        await client.GenerateAsync(Settings(), Context(), CancellationToken.None);
+        await client.AskAsync(Settings(), "holiday.jpg", null, null, CancellationToken.None);
 
         Assert.Contains("Sending an AI provider request.", logger.Messages);
         Assert.Contains("Received an AI provider response.", logger.Messages);
@@ -40,7 +40,7 @@ public sealed class LoggerInjectionTests
             """{"error":{"message":"boom"}}""")), logger);
 
         await Assert.ThrowsAnyAsync<AiProviderException>(() =>
-            client.GenerateAsync(Settings(), Context(), CancellationToken.None));
+            client.AskAsync(Settings(), "holiday.jpg", null, null, CancellationToken.None));
 
         Assert.Contains(logger.Messages, message => message.Contains("HTTP 500"));
     }
@@ -53,7 +53,7 @@ public sealed class LoggerInjectionTests
         var plugin = new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json"),
             new HttpClient(new StubHandler(HttpStatusCode.OK, """{"choices":[{"message":{"content":"ok"}}]}""")), host);
         plugin.SaveSettings(new AiProviderSettings { Enabled = true });
-        await plugin.GenerateAsync(Context(), CancellationToken.None);
+        await Assert.Single(plugin.AvailableAIServiceProviders).AskAsync("holiday.jpg");
 
         Assert.Contains("Sending an AI provider request.", host.Messages);
         Assert.Contains("Received an AI provider response.", host.Messages);
@@ -89,10 +89,6 @@ public sealed class LoggerInjectionTests
         ApiKey = "secret",
         Model = "gpt-4o-mini"
     };
-
-    private static DescriptionContext Context() =>
-        new("entry", "source", "context", new DescriptionContextOptions(),
-            [new DescriptionContextPart("filename", "text/plain", "holiday.jpg")]);
 
     private sealed class RecordingLogger : ILogger
     {

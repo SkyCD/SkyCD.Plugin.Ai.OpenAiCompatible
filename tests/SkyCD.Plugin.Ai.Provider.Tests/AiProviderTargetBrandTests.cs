@@ -30,14 +30,11 @@ public sealed class AiProviderTargetBrandTests
             Enabled = true
         });
 
-        var target = Assert.Single(plugin.GetTargets());
+        var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
-        Assert.Equal(preset.Name + " · test-model", target.DisplayName);
-        Assert.Equal(brand, target.Brand);
-        Assert.Null(target.IconPaths);
+        Assert.Equal(preset.Name + " · test-model", target.Name);
+        Assert.Equal(brand, target.Icon?.ArtworkKey);
+        Assert.Null(target.Icon?.MonochromePaths);
 
-        var generation = Assert.Single(((IAiGenerationApi)plugin).GetTargets());
-        Assert.Equal(brand, generation.Brand);
-        Assert.Null(generation.IconPaths);
     }
 }

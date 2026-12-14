@@ -35,16 +35,15 @@ public sealed class ProviderConfigurationMatrixTests
             ApiKey = key,
             Enabled = enabled,
             ResizeLargeImages = resize,
-            Language = "Lithuanian"
         };
 
         var plugin = new AiProviderPlugin(path);
         plugin.SaveSettings(settings);
 
         Assert.Equal(settings, new AiProviderSettingsStore(path).Read());
-        var plan = plugin.GetPlan();
-        Assert.Equal(enabled, plan.IsEnabled);
+        var services = plugin.AvailableAIServiceProviders;
+        Assert.Equal(enabled ? 1 : 0, services.Count);
         if (enabled)
-            Assert.Equal(settings.Model, plan.Model);
+            Assert.Equal(settings.Model, services[0].Model);
     }
 }

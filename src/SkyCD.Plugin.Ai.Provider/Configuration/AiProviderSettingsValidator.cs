@@ -45,11 +45,6 @@ public static class AiProviderSettingsValidator
             throw new MissingAiModelException();
         }
 
-        if (string.IsNullOrWhiteSpace(settings.Language) || settings.Language.Length > 100)
-        {
-            throw new MissingOutputLanguageException();
-        }
-
         if (settings.MaxOutputCharacters is < 1 or > 8000)
         {
             throw new InvalidProviderOutputLimitException();
@@ -58,11 +53,6 @@ public static class AiProviderSettingsValidator
         if (settings.TimeoutSeconds is < 5 or > 300)
         {
             throw new InvalidProviderTimeoutException();
-        }
-
-        if (string.IsNullOrWhiteSpace(settings.Prompt) || settings.Prompt.Length > 8000)
-        {
-            throw new InvalidProviderPromptException();
         }
 
         if (settings.Protocol == "https" && settings.Port == 80)

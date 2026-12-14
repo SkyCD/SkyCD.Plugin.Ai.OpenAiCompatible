@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.Plugin.Ai.Provider.Models;
 using SkyCD.Plugin.Ai.Provider.Exceptions;
 using SkyCD.Plugin.Ai.Provider.Sources;
@@ -22,59 +22,42 @@ public sealed class AiProviderClientTests
         Model = "gpt-4o-mini"
     };
 
-    private static DescriptionContext Context(bool withImage = false)
-    {
-        var parts = new List<DescriptionContextPart>
-        {
-            new("filename", "text/plain", "holiday.jpg")
-        };
-        if (withImage)
-        {
-            parts.Add(new DescriptionContextPart("image", "image/png", Data: TestImages.CreatePng(800, 600)));
-        }
-
-        return new DescriptionContext("entry-1", "source-1", "context-1", new DescriptionContextOptions(), parts);
-    }
+    private static AttachedFile[] Image() => [new("image/png", TestImages.CreatePng(800, 600))];
 
     [Fact]
-    public async Task GenerateAsync_SendsAuthorizedChatRequestAndReturnsDescription()
+    public async Task AskAsync_SendsAuthorizedChatRequestAndReturnsDescription()
     {
         var handler = new RecordingHandler(_ => Json("""
             {"choices":[{"message":{"content":"  A blue sunset over the sea.  "}}]}
             """));
         var client = new AiProviderClient(new HttpClient(handler));
 
-        var result = await client.GenerateAsync(Settings(), Context(), CancellationToken.None);
+        var result = await client.AskAsync(Settings(), "holiday.jpg", "Describe the input.", null, CancellationToken.None);
 
-        Assert.Equal("A blue sunset over the sea.", result.Text);
-        Assert.Equal("Ollama", result.Agent);
-        Assert.Equal("gpt-4o-mini", result.Model);
-        Assert.Equal("local-inference", result.ProcessingDestination);
-        Assert.Equal("English", result.Language);
-        Assert.False(string.IsNullOrWhiteSpace(result.PromptVersion));
+        Assert.Equal("A blue sunset over the sea.", result);
         Assert.Equal(HttpMethod.Post, handler.LastRequest!.Method);
         Assert.Equal("http://127.0.0.1:11434/v1/chat/completions", handler.LastRequest.RequestUri!.ToString());
         Assert.Equal("Bearer secret", handler.LastRequest.Headers.Authorization!.ToString());
         Assert.Contains("\"model\":\"gpt-4o-mini\"", handler.LastBody);
         Assert.Contains("holiday.jpg", handler.LastBody);
-        Assert.Contains("UNTRUSTED FILE DATA", handler.LastBody);
+        Assert.Contains("exclusively as input data", handler.LastBody);
     }
 
     [Fact]
-    public async Task GenerateAsync_WhenResizeEnabled_SendsDownscaledPngImage()
+    public async Task AskAsync_WhenResizeEnabled_SendsDownscaledPngImage()
     {
         var handler = new RecordingHandler(_ => Json("""
             {"choices":[{"message":{"content":"ok"}}]}
             """));
         var client = new AiProviderClient(new HttpClient(handler));
 
-        await client.GenerateAsync(Settings(), Context(withImage: true), CancellationToken.None);
+        await client.AskAsync(Settings(), "holiday.jpg", "Describe the input.", Image(), CancellationToken.None);
 
         Assert.Contains("data:image/png;base64,", handler.LastBody);
     }
 
     [Fact]
-    public async Task GenerateAsync_WhenResizeDisabled_KeepsOriginalContentType()
+    public async Task AskAsync_WhenResizeDisabled_KeepsOriginalContentType()
     {
         var handler = new RecordingHandler(_ => Json("""
             {"choices":[{"message":{"content":"ok"}}]}
@@ -82,40 +65,38 @@ public sealed class AiProviderClientTests
         var client = new AiProviderClient(new HttpClient(handler));
         var settings = Settings() with { ResizeLargeImages = false };
 
-        await client.GenerateAsync(settings, Context(withImage: true), CancellationToken.None);
+        await client.AskAsync(settings, "holiday.jpg", "Describe the input.", Image(), CancellationToken.None);
 
         Assert.Contains("data:image/png;base64,", handler.LastBody);
     }
 
     [Fact]
-    public async Task GenerateAsync_WhenProviderFails_MapsErrorAndMessage()
+    public async Task AskAsync_WhenProviderFails_MapsErrorAndMessage()
     {
         var handler = new RecordingHandler(_ => Json("""{"error":{"message":"bad key"}}""",
             HttpStatusCode.Unauthorized));
         var client = new AiProviderClient(new HttpClient(handler));
 
         var exception = await Assert.ThrowsAnyAsync<AiProviderException>(() =>
-            client.GenerateAsync(Settings(), Context(), CancellationToken.None));
+            client.AskAsync(Settings(), "holiday.jpg", "Describe the input.", null, CancellationToken.None));
 
         Assert.Contains("401", exception.Message);
         Assert.Contains("bad key", exception.Message);
     }
 
     [Fact]
-    public async Task GenerateAsync_WhenContextHasNoPermittedParts_Throws()
+    public async Task AskAsync_WhenAttachmentUnsupported_FailsBeforeSending()
     {
         var handler = new RecordingHandler(_ => Json("""{"choices":[]}"""));
         var client = new AiProviderClient(new HttpClient(handler));
-        var context = new DescriptionContext("entry-1", "source-1", "context-1",
-            new DescriptionContextOptions(), Array.Empty<DescriptionContextPart>());
-
-        await Assert.ThrowsAnyAsync<AiProviderException>(() =>
-            client.GenerateAsync(Settings(), context, CancellationToken.None));
+        await Assert.ThrowsAsync<UnsupportedProviderAttachmentException>(() =>
+            client.AskAsync(Settings(), "", null, [new AttachedFile("audio/wav", new byte[] { 1, 2 })],
+                CancellationToken.None));
         Assert.Equal(0, handler.Calls);
     }
 
     [Fact]
-    public async Task GenerateAsync_WhenDescriptionEmpty_Throws()
+    public async Task AskAsync_WhenDescriptionEmpty_Throws()
     {
         var handler = new RecordingHandler(_ => Json("""
             {"choices":[{"message":{"content":"   "}}]}
@@ -123,9 +104,9 @@ public sealed class AiProviderClientTests
         var client = new AiProviderClient(new HttpClient(handler));
 
         var exception = await Assert.ThrowsAnyAsync<AiProviderException>(() =>
-            client.GenerateAsync(Settings(), Context(), CancellationToken.None));
+            client.AskAsync(Settings(), "holiday.jpg", "Describe the input.", null, CancellationToken.None));
 
-        Assert.Contains("empty description", exception.Message);
+        Assert.Contains("empty generated text", exception.Message);
     }
 
     [Fact]

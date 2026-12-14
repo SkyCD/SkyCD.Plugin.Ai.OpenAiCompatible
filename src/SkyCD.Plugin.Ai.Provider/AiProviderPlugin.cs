@@ -12,32 +12,22 @@ using SkyCD.Plugin.Ai.Provider.Models;
 using SkyCD.Plugin.Ai.Provider.Sources;
 using SkyCD.Plugin.Ai.Provider.Views;
 using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Provider;
 
 /// <summary>
-/// Generates descriptions by calling an OpenAI-compatible provider selected by the user. It shares the
-/// provider-neutral description contract with the ACP plugin, so host-side scan exclusions and file-size
-/// limits apply to either implementation.
+/// Exposes an OpenAI-compatible service configured by the user.
 /// </summary>
-public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner, IAiTextGenerationCapability, IAiGenerationCapability,
+public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
     IPluginConfigurationCapability
 {
-    public const string PluginVersion = "1.0.0";
-
     /// <summary>Configuration page that edits the provider connection.</summary>
     public const string SettingsConfigurationId = "ai-provider";
-
-    private static readonly DescriptionContextOptions ContextOptions =
-        new(Filename: true, Metadata: false, Text: true, Images: true, Audio: false,
-            MaxTextCharacters: 12000, MaxArtifactBytes: 4 * 1024 * 1024);
 
     private readonly AiProviderSettingsStore store;
     private readonly AiProviderClient client;
@@ -63,10 +53,6 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
     }
 
     internal string ProviderInstallRoot { get; }
-
-    public string ImplementationId => "provider";
-
-    public string ImplementationName => "AI provider";
 
     public IReadOnlyList<AiProviderChoice> Providers => AiProviderCatalog.Providers;
 
@@ -104,89 +90,47 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
             () => viewModel.Dispose()));
     }
 
-    public DescriptionGenerationPlan GetPlan()
-    {
-        try
-        {
-            var settings = store.Read();
-            var provider = AiProviderCatalog.Find(settings.ProviderId) ?? AiProviderCatalog.Default;
-            if (!settings.Enabled)
-            {
-                return Unavailable(provider.Name, settings.Model,
-                    "generation is disabled; configure and save the AI provider in Options");
-            }
-
-            AiProviderSettingsValidator.Validate(settings, requireEnabled: true);
-            return new DescriptionGenerationPlan(true, provider.Name, PluginVersion, settings.Model,
-                AiProviderCatalog.IsLoopback(settings) ? "local-inference" : "cloud", ContextOptions);
-        }
-        catch (AiProviderException exception)
-        {
-            return Unavailable("AI provider", null, DescribeFailure(exception));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return Unavailable("AI provider", null, $"configuration cannot be read: {exception.GetType().Name}");
-        }
-    }
-
-    public Task<GeneratedDescription> GenerateAsync(DescriptionContext context,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        AiProviderSettings settings;
-        try
-        {
-            settings = store.Read();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new ProviderConfigurationReadFailureException(exception.GetType().Name);
-        }
-
-        return client.GenerateAsync(settings, context, cancellationToken);
-    }
-
     public AiProviderSettings GetSettings() => store.Read();
 
-    public IReadOnlyList<AiTextTarget> GetTargets()
+    public IReadOnlyList<IAIService> AvailableAIServiceProviders
     {
-        try
+        get
         {
-            var settings = store.Read();
-            if (!settings.Enabled)
+            try
+            {
+                var settings = store.Read();
+                if (!settings.Enabled)
+                    return [];
+
+                AiProviderSettingsValidator.Validate(settings, requireEnabled: true);
+                var provider = AiProviderCatalog.Find(settings.ProviderId) ?? AiProviderCatalog.Default;
+                var endpoint = AiProviderCatalog.BuildEndpoint(settings);
+                return [new OpenAIService(this, ServiceId(settings), $"{provider.Name} · {settings.Model}",
+                    settings.Model, new Uri(endpoint).GetLeftPart(UriPartial.Authority),
+                    new AIServiceIcon(provider.IconKey))];
+            }
+            catch (Exception exception) when (exception is AiProviderException or IOException or UnauthorizedAccessException)
             {
                 return [];
             }
-
-            AiProviderSettingsValidator.Validate(settings, requireEnabled: true);
-            var provider = AiProviderCatalog.Find(settings.ProviderId) ?? AiProviderCatalog.Default;
-            var endpoint = AiProviderCatalog.BuildEndpoint(settings);
-            return [new AiTextTarget(TextTargetId(settings), $"{provider.Name} · {settings.Model}",
-                new Uri(endpoint).GetLeftPart(UriPartial.Authority))
-            {
-                Brand = provider.IconKey
-            }];
-        }
-        catch (Exception exception) when (exception is AiProviderException or IOException or UnauthorizedAccessException)
-        {
-            return [];
         }
     }
 
-    public async Task<string> GenerateTextAsync(AiTextRequest request, CancellationToken cancellationToken = default)
+    private async Task<AIResponse> AskAsync(string id, string text, string? instructions, AttachedFile[]? files,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
         var settings = store.Read();
-        if (!string.Equals(TextTargetId(settings), request.TargetId, StringComparison.Ordinal))
+        if (!settings.Enabled || !string.Equals(ServiceId(settings), id, StringComparison.Ordinal))
         {
-            throw new AiTextGenerationException(AiTextFailureKind.TargetUnavailable,
-                "the selected text-generation model is no longer configured");
+            throw new AiGenerationException(AiFailureKind.TargetUnavailable,
+                "the selected AI service is no longer configured");
         }
 
         try
         {
-            return await client.GenerateTextAsync(settings, request, cancellationToken).ConfigureAwait(false);
+            var result = await client.AskAsync(settings, text, instructions, files, cancellationToken)
+                .ConfigureAwait(false);
+            return new AIResponse(result);
         }
         catch (AiProviderException exception)
         {
@@ -194,7 +138,7 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
         }
     }
 
-    private static string TextTargetId(AiProviderSettings settings)
+    private static string ServiceId(AiProviderSettings settings)
     {
         var identity = System.Text.Json.JsonSerializer.Serialize(new[]
         {
@@ -203,29 +147,20 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)));
     }
 
-    IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets() => GetTargets()
-        .Select(target => new AiGenerationTarget(target.Id, target.DisplayName, target.ProcessingDestination,
-            ["text/plain"], ["text/plain"])
-        {
-            Brand = target.Brand,
-            IconPaths = target.IconPaths
-        })
-        .ToArray();
-
-    async Task<IReadOnlyList<AiContent>> IAiGenerationApi.GenerateAsync(AiGenerationRequest request,
-        CancellationToken cancellationToken)
+    private sealed class OpenAIService(AiProviderPlugin plugin, string id, string name, string model,
+        string processingDestination, AIServiceIcon icon) : IAIService
     {
-        if (!request.OutputMediaTypes.Contains("text/plain", StringComparer.OrdinalIgnoreCase) ||
-            request.Input.Any(part => part is not AiContent.Text text ||
-                !text.MediaType.Equals("text/plain", StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new UnsupportedProviderOutputMediaTypeException();
-        }
+        public string Id => id;
+        public string Name => name;
+        public string Model => model;
+        public AIReasoning Reasoning => AIReasoning.Default;
+        public AIServiceIcon Icon => icon;
+        public string ProcessingDestination => processingDestination;
+        public IReadOnlyList<string> AttachmentMediaTypes => ["image/*"];
 
-        var input = string.Join("\n", request.Input.Cast<AiContent.Text>().Select(part => part.Value));
-        var result = await GenerateTextAsync(new AiTextRequest(request.TargetId, request.Instructions, input),
-            cancellationToken);
-        return [new AiContent.Text(result)];
+        public Task<AIResponse> AskAsync(string text, string? instructions = null, AttachedFile[]? files = null,
+            CancellationToken cancellationToken = default) =>
+            plugin.AskAsync(Id, text, instructions, files, cancellationToken);
     }
 
     public void SaveSettings(AiProviderSettings settings)
@@ -270,9 +205,6 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
         ArgumentNullException.ThrowIfNull(settings);
         return AiProviderServerLauncher.StartAsync(settings, ProviderInstallRoot, runtimes, cancellationToken);
     }
-
-    private static DescriptionGenerationPlan Unavailable(string providerName, string? model, string reason) =>
-        new(false, providerName, PluginVersion, model, "unknown", ContextOptions, reason);
 
     private static string DefaultConfigurationPath() => Path.Combine(
         System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),

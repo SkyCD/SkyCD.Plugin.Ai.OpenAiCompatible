@@ -1,6 +1,6 @@
 using System;
 using SkyCD.Plugin.Ai.Provider.Exceptions;
-using SkyCD.SDK.Capabilities.AiText;
+using SkyCD.SDK.Capabilities.Ai;
 
 namespace SkyCD.Plugin.Ai.Provider;
 
@@ -10,47 +10,47 @@ namespace SkyCD.Plugin.Ai.Provider;
 /// </summary>
 internal static class ProviderTextFailures
 {
-    internal static AiTextGenerationException FromProviderError(AiProviderException exception)
+    internal static AiGenerationException FromProviderError(AiProviderException exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return new AiTextGenerationException(Classify(exception.Message), exception.Message, exception);
+        return new AiGenerationException(Classify(exception.Message), exception.Message, exception);
     }
 
-    internal static AiTextFailureKind Classify(string message)
+    internal static AiFailureKind Classify(string message)
     {
         if (message.Contains("no longer configured", StringComparison.OrdinalIgnoreCase))
         {
-            return AiTextFailureKind.TargetUnavailable;
+            return AiFailureKind.TargetUnavailable;
         }
 
         if (message.Contains("request timed out", StringComparison.OrdinalIgnoreCase))
         {
-            return AiTextFailureKind.TimedOut;
+            return AiFailureKind.TimedOut;
         }
 
         if (message.Contains("empty generated text", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("empty description", StringComparison.OrdinalIgnoreCase))
         {
-            return AiTextFailureKind.EmptyResult;
+            return AiFailureKind.EmptyResult;
         }
 
         if (message.Contains("could not be reached", StringComparison.OrdinalIgnoreCase))
         {
-            return AiTextFailureKind.NetworkUnreachable;
+            return AiFailureKind.NetworkUnreachable;
         }
 
         if (TryParseStatus(message, out var status))
         {
             return status switch
             {
-                401 => AiTextFailureKind.AuthenticationRequired,
-                429 => AiTextFailureKind.RateLimited,
-                400 or 402 or 403 or 404 or 422 => AiTextFailureKind.RequestRejected,
-                _ => AiTextFailureKind.Unknown
+                401 => AiFailureKind.AuthenticationRequired,
+                429 => AiFailureKind.RateLimited,
+                400 or 402 or 403 or 404 or 422 => AiFailureKind.RequestRejected,
+                _ => AiFailureKind.Unknown
             };
         }
 
-        return AiTextFailureKind.Unknown;
+        return AiFailureKind.Unknown;
     }
 
     private static bool TryParseStatus(string message, out int status)

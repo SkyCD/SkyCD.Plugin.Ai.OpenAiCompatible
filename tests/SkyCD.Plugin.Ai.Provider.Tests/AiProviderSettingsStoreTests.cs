@@ -63,12 +63,10 @@ public sealed class AiProviderSettingsStoreTests : IDisposable
             Port = 11434,
             ApiKey = "secret",
             Model = "llama3.2",
-            Language = "Lithuanian",
             ResizeLargeImages = false,
             Enabled = true,
             MaxOutputCharacters = 512,
             TimeoutSeconds = 30,
-            Prompt = "Describe."
         };
 
         store.Write(expected);

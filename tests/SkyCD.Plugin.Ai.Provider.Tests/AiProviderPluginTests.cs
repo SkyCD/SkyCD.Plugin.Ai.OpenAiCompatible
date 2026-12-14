@@ -24,47 +24,37 @@ public sealed class AiProviderPluginTests : IDisposable
     private AiProviderPlugin CreatePlugin() => new(Path.Combine(directory, "provider.json"));
 
     [Fact]
-    public void Plugin_ImplementsSelectableProviderImplementation()
+    public void Plugin_ListsProviderPresets()
     {
         var plugin = CreatePlugin();
 
-        Assert.Equal("provider", plugin.ImplementationId);
-        Assert.Equal("AI provider", plugin.ImplementationName);
         Assert.Contains(plugin.Providers, provider => provider.Id == "ollama");
         Assert.Contains(plugin.Providers, provider => provider.Id == "colibri");
     }
 
     [Fact]
-    public void GetPlan_WhenNotConfigured_ReportsDisabled()
+    public void AvailableServices_WhenNotConfigured_ReportsDisabled()
     {
         var plugin = CreatePlugin();
 
-        var plan = plugin.GetPlan();
-
-        Assert.False(plan.IsEnabled);
-        Assert.NotNull(plan.UnavailableReason);
-        Assert.Contains("disabled", plan.UnavailableReason);
+        Assert.Empty(plugin.AvailableAIServiceProviders);
     }
 
     [Fact]
-    public void GetPlan_WhenLocalProviderEnabled_ReportsLocalInference()
+    public void AvailableServices_WhenLocalProviderEnabled_ReportsLocalInference()
     {
         var plugin = CreatePlugin();
         plugin.SaveSettings(new AiProviderSettings { Enabled = true });
 
-        var plan = plugin.GetPlan();
-
-        Assert.True(plan.IsEnabled);
-        Assert.Equal("Ollama", plan.ProviderName);
-        Assert.Equal("local-inference", plan.ProcessingDestination);
-        Assert.Equal("llama3.2", plan.Model);
-        Assert.Null(plan.UnavailableReason);
-        Assert.True(plan.ContextOptions.Filename);
-        Assert.True(plan.ContextOptions.Images);
+        var service = Assert.Single(plugin.AvailableAIServiceProviders);
+        Assert.Equal("Ollama · llama3.2", service.Name);
+        Assert.Equal("http://127.0.0.1:11434", service.ProcessingDestination);
+        Assert.Equal("llama3.2", service.Model);
+        Assert.Contains("image/*", service.AttachmentMediaTypes);
     }
 
     [Fact]
-    public void GetPlan_WhenCustomRemoteAddress_ReportsCloudDestination()
+    public void AvailableServices_WhenCustomRemoteAddress_ReportsCloudDestination()
     {
         var plugin = CreatePlugin();
         plugin.SaveSettings(new AiProviderSettings
@@ -77,22 +67,16 @@ public sealed class AiProviderPluginTests : IDisposable
             Model = "local-model"
         });
 
-        var plan = plugin.GetPlan();
-
-        Assert.True(plan.IsEnabled);
-        Assert.Equal("cloud", plan.ProcessingDestination);
+        Assert.Equal("http://192.168.1.50:8000", Assert.Single(plugin.AvailableAIServiceProviders).ProcessingDestination);
     }
 
     [Fact]
-    public void GetPlan_WhenConfigurationInvalid_ReportsUnavailable()
+    public void AvailableServices_WhenConfigurationInvalid_ReportsUnavailable()
     {
         var plugin = CreatePlugin();
         workspace.CreateFile("provider.json", "{ broken");
 
-        var plan = plugin.GetPlan();
-
-        Assert.False(plan.IsEnabled);
-        Assert.NotNull(plan.UnavailableReason);
+        Assert.Empty(plugin.AvailableAIServiceProviders);
     }
 
     [Fact]

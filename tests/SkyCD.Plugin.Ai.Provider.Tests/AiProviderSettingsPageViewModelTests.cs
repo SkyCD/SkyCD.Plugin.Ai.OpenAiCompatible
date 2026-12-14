@@ -44,7 +44,6 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
             Address = "127.0.0.1",
             Port = 11434,
             Model = "qwen3",
-            Language = "English",
             Enabled = true
         });
 
