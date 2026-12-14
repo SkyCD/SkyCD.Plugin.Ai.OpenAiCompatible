@@ -15,7 +15,7 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Ai;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Provider;
