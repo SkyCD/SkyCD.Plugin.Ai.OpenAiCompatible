@@ -1,6 +1,6 @@
-# OpenAI-Compatible AI Provider
+# OpenAI-Compatible AI
 
-Install **OpenAI-Compatible AI Provider** from the SkyCD Marketplace.
+Install **OpenAI-Compatible AI** from the SkyCD Marketplace.
 
 The configured model is available to AI Media Descriptions, Translation, and AI Content Filtering.
 

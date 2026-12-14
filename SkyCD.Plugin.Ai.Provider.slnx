@@ -1,8 +1,0 @@
-<Solution>
-    <Folder Name="/src/" />
-    <Folder Name="/tests/">
-        <Project Path="tests/SkyCD.Plugin.Ai.Provider.UI.Tests/SkyCD.Plugin.Ai.Provider.UI.Tests.csproj" />
-    </Folder>
-    <Project Path="src/SkyCD.Plugin.Ai.Provider/SkyCD.Plugin.Ai.Provider.csproj" />
-    <Project Path="tests/SkyCD.Plugin.Ai.Provider.Tests/SkyCD.Plugin.Ai.Provider.Tests.csproj" />
-</Solution>
