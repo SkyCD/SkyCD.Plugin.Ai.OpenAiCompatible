@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Ai.Provider.Sources;
 internal static class AiProviderServerLauncher
 {
     public static async Task<string?> StartAsync(AiProviderSettings settings, string installRoot,
-        IRuntimeService? runtimes, CancellationToken cancellationToken)
+        IRuntimeManager? runtimes, CancellationToken cancellationToken)
     {
         var provider = AiProviderCatalog.Find(settings.ProviderId);
         if (provider is null)

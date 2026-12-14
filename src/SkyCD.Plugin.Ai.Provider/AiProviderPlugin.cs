@@ -41,11 +41,11 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
 
     private readonly AiProviderSettingsStore store;
     private readonly AiProviderClient client;
-    private readonly IRuntimeService? runtimes;
+    private readonly IRuntimeManager? runtimes;
 
     private readonly ITranslationProvider? translations;
 
-    public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null, IRuntimeService? runtimes = null)
+    public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null, IRuntimeManager? runtimes = null)
         : this(DefaultConfigurationPath(), logger: logger, translations: translations,
             providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SkyCD", "ai-provider-installations"), runtimes: runtimes)
@@ -53,7 +53,7 @@ public sealed class AiProviderPlugin : IDescriptionGeneratorCapability, IDescrip
     }
 
     internal AiProviderPlugin(string configurationPath, HttpClient? httpClient = null, ILogger? logger = null,
-        ITranslationProvider? translations = null, string? providerInstallRoot = null, IRuntimeService? runtimes = null)
+        ITranslationProvider? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null)
     {
         store = new AiProviderSettingsStore(configurationPath);
         ProviderInstallRoot = providerInstallRoot ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "ai-provider-installations");
