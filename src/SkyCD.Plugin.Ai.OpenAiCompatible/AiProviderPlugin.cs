@@ -36,9 +36,9 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
     private readonly AiProviderClient client;
     private readonly IRuntimeManager? runtimes;
 
-    private readonly ITranslationProvider? translations;
+    private readonly ITranslationService? translations;
 
-    public AiProviderPlugin(ILogger logger, ITranslationProvider? translations = null, IRuntimeManager? runtimes = null)
+    public AiProviderPlugin(ILogger logger, ITranslationService? translations = null, IRuntimeManager? runtimes = null)
         : this(DefaultConfigurationPath(), logger: logger, translations: translations,
             providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SkyCD", "ai-provider-installations"), runtimes: runtimes)
@@ -46,7 +46,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
     }
 
     internal AiProviderPlugin(string configurationPath, HttpClient? httpClient = null, ILogger? logger = null,
-        ITranslationProvider? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null)
+        ITranslationService? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null)
     {
         store = new AiProviderSettingsStore(configurationPath);
         ProviderInstallRoot = providerInstallRoot ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "ai-provider-installations");

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,8 +76,17 @@ public sealed class LoggerInjectionTests
         Assert.Contains("provider diagnostic", failure.Message);
     }
 
-    private sealed class LithuanianTranslations : ITranslationProvider
+    private sealed class LithuanianTranslations : ITranslationService
     {
+        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) { }
+
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+            ConfiguredAutomaticTranslators => [];
+
+        public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
+            string? langFrom, string langTo, System.Threading.CancellationToken cancellationToken = default) =>
+            throw new System.NotSupportedException();
+
         public IReadOnlyDictionary<string, string> GetTranslations() => new Dictionary<string, string>();
 
         public string Format(string key, params object[] arguments) =>
