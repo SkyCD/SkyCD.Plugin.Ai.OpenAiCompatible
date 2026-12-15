@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>OpenAI-Compatible AI</AssemblyTitle>
+        <Description>Exposes a configured OpenAI-compatible backend to SkyCD AI services.</Description>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SkyCD.Plugin.Ai.OpenAiCompatible.Tests" />
+        <InternalsVisibleTo Include="SkyCD.Plugin.Ai.OpenAiCompatible.UI.Tests" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
+        <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.7]" PrivateAssets="all" />
+        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.3]" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="12.1.6" />
+        <PackageReference Include="DryIoc.dll" Version="5.4.3" GeneratePathProperty="true" />
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="SkyCD.Resource.Icons.LlmBackends" Version="0.2.0" />
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" />
+        <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    </ItemGroup>
+    <PropertyGroup>
+        <Version>0.1.6</Version>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Ai.Provider</RepositoryUrl>
+        <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <NoWarn>$(NoWarn);NU5128</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Translations/*.yaml" />
+        <None Include="$(PkgDryIoc_dll)/LICENSE.txt" Link="DryIoc.NOTICE.txt"
+              CopyToOutputDirectory="PreserveNewest" Condition="'$(PkgDryIoc_dll)' != ''" />
+        <None Update="ZstdSharp.NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    </ItemGroup>
+</Project>

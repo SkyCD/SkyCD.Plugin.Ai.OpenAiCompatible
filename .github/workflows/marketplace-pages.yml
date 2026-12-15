@@ -24,4 +24,5 @@ jobs:
     uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@main
     with:
       publish: true
-      display-name: 'OpenAI-Compatible Description Provider'
+      display-name: 'OpenAI-Compatible AI'
+      package-id: SkyCD.Plugin.Ai.OpenAiCompatible
