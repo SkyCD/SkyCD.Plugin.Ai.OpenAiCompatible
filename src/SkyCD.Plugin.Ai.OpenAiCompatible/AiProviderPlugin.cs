@@ -30,6 +30,8 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
     /// <summary>Configuration page that edits the provider connection.</summary>
     public const string SettingsConfigurationId = "ai-provider";
 
+    internal const string SettingsTitleKey = "plugins.ai.openaicompatible.window.options.title";
+
     private readonly AiProviderSettingsStore store;
     private readonly AiProviderClient client;
     private readonly IRuntimeManager? runtimes;
@@ -59,7 +61,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
 
     /// <inheritdoc />
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(SettingsConfigurationId, LocalizationService.Current.Get(HostTextKeys.AiProviderCategory),
+        [new(SettingsConfigurationId, LocalizationService.Current.Get(SettingsTitleKey),
             Group: LocalizationService.Current.Get(HostTextKeys.AiGroup), Order: -10)];
 
     /// <inheritdoc />

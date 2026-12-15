@@ -35,6 +35,7 @@ exceptions:
             unsupported_provider_message_format_exception: "Teikėjas grąžino nepalaikomo formato žinutę."
 window:
   options:
+    title: "Su „OpenAI“ suderinami teikėjai"
     provider_installation:
       detect: "Aptikti"
       install: "Įdiegti"

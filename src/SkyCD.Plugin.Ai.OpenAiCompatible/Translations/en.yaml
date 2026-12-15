@@ -35,6 +35,7 @@ exceptions:
             unsupported_provider_message_format_exception: "The provider returned an unsupported message format."
 window:
   options:
+    title: "OpenAI-compatible providers"
     provider_installation:
       detect: "Detect"
       install: "Install"

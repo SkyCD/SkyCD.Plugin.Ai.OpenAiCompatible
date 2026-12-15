@@ -157,9 +157,9 @@ public sealed class AiProviderSettingsViewTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData("en", "Detect", "Install", "Update", "Uninstall")]
-    [InlineData("lt", "Aptikti", "Įdiegti", "Atnaujinti", "Pašalinti")]
-    public void InstallationActionsFollowProviderSelection(string culture, string detect, string install, string update, string uninstall)
+    [InlineData("en", "OpenAI-compatible providers", "Detect", "Install", "Update", "Uninstall")]
+    [InlineData("lt", "Su „OpenAI“ suderinami teikėjai", "Aptikti", "Įdiegti", "Atnaujinti", "Pašalinti")]
+    public void OptionsTitleAndInstallationActionsAreLocalized(string culture, string title, string detect, string install, string update, string uninstall)
     {
         using var viewModel = CreatePageViewModel();
         var view = new AiProviderSettingsView(viewModel);
@@ -170,6 +170,9 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         try
         {
+            var plugin = new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json"));
+            Assert.Equal(title, Assert.Single(plugin.Configurations).Title);
+
             var actions = new[] { "DetectProviderButton", "InstallProviderButton", "UpdateProviderButton", "UninstallProviderButton" }
                 .Select(name => Assert.IsType<Button>(view.FindControl<Button>(name))).ToArray();
             Assert.All(actions, action => Assert.True(action.IsEffectivelyVisible));
@@ -223,7 +226,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         var window = ShowView(new AiProviderSettingsView(viewModel));
         try
         {
-            var header = LocalizationService.Current.Get(HostTextKeys.AiProviderCategory);
+            var header = LocalizationService.Current.Get(AiProviderPlugin.SettingsTitleKey);
             var duplicates = window.GetVisualDescendants().OfType<TextBlock>()
                 .Where(text => text.IsEffectivelyVisible && text.Text == header)
                 .ToArray();
