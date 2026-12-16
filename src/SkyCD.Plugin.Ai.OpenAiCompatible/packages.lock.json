@@ -47,9 +47,9 @@
       },
       "SkyCD.Resource.Icons.LlmBackends": {
         "type": "Direct",
-        "requested": "[0.2.0, )",
-        "resolved": "0.2.0",
-        "contentHash": "CLqyDfKVZiRrXk7jVYrkbllqj1CWE/+G6MiX1VgN7yeEegQX7ZkBNhq/2RFq8r01khjhIB6UyK6d9I5OXmJidQ=="
+        "requested": "[0.2.3, )",
+        "resolved": "0.2.3",
+        "contentHash": "Cmd8uQa9zy/6YaCUvIXwcwXZrRPWDqm8tbdcvk/M0nghoHFxeDjfC9+1O7/4aEwH004JWQdEuNI46myn3mwFJQ=="
       },
       "SkyCD.SDK": {
         "type": "Direct",
@@ -252,7 +252,7 @@
       "SkyCD.UI.Sounds": {
         "type": "Transitive",
         "resolved": "0.1.0",
-        "contentHash": "2e57gX/A9b288FMS8H+cCkqUMX1GBWDC/TYYF32/YBPVNBXPQAR0TwbQBwBJSlowBxS8EcjRVfZLsbTjg9n9GA=="
+        "contentHash": "yrbBU/0LRau3gKbDGqSBTOa6vvyWwj0TaV4+ztPCc2F38iiDix6jQQpSHpKF/ciMgh+n6tNYaMau0ab+u9U+IA=="
       },
       "SmartFormat": {
         "type": "Transitive",
