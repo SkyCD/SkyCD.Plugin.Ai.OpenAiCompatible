@@ -112,5 +112,5 @@ reads "The AI provider could not be reached.", and the AI features report the sa
 - Build and test: `dotnet build SkyCD.Plugin.Ai.OpenAiCompatible.slnx -c Release` and
   `dotnet test SkyCD.Plugin.Ai.OpenAiCompatible.slnx -c Release --no-build`.
 
-This plugin is MIT licensed; see [LICENSE](LICENSE). Licenses for the bundled third-party libraries
+Licenses for the bundled third-party libraries
 ship next to the plugin files as `ZstdSharp.NOTICE.txt` and `DryIoc.NOTICE.txt`.
