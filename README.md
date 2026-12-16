@@ -28,11 +28,13 @@ API key to prove you are allowed to use it. Most providers accept the same reque
 
 ### Manual installation
 
-1. Download `SkyCD.Plugin.Ai.OpenAiCompatible.0.1.8.nupkg` from the
-   [releases page](https://github.com/SkyCD/SkyCD.Plugin.Ai.OpenAiCompatible/releases). The file is
-   a ZIP archive.
-2. Extract it and copy the plugin files into a new folder under your SkyCD plugin folder (set under
-   **Options → Plugins → Plugin folder**).
+1. Download the latest `SkyCD.Plugin.Ai.OpenAiCompatible.<version>.nupkg` from the
+   [releases page](https://github.com/SkyCD/SkyCD.Plugin.Ai.OpenAiCompatible/releases). A `.nupkg`
+   file is a ZIP archive.
+2. Extract it and copy everything from its `lib/net10.0` folder into a new folder under your SkyCD
+   plugin folder (set under **Options → Plugins → Plugin folder**). Keep the plugin `.dll`, its
+   `.deps.json` and the bundled library `.dll` files together in that folder, because the plugin
+   loads them at runtime.
 3. In **Options → Plugins**, rescan the plugin folder if SkyCD does not pick the plugin up.
 
 Older versions are listed on the same releases page.
