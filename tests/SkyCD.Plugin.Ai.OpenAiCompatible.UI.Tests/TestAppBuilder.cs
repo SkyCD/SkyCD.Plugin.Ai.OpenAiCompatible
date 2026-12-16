@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -29,9 +31,20 @@ public static class TestAppBuilder
             StatusIconCatalog.RegisterKeys(StatusIconResolver.GetAllKeys());
 
             var assembly = typeof(AiProviderTranslations).Assembly;
-            TranslationCatalogRegistration.Register(LocalizationService.Current,
+            var catalogs = new EmbeddedTranslationCatalog[]
+            {
+                new(assembly, "SkyCD.Plugin.Ai.OpenAiCompatible.Translations.")
+            };
+
+            // The host moved TranslationCatalogRegistration into internal SkyCD.Core code
+            // (SkyCD#3060), so the test suite joins the embedded catalogs the same way inline.
+            LocalizationService.Current.Register(
                 TranslationNamespace.FromAssemblyName(assembly.GetName().Name, "skycd.ai-provider"),
-                [new EmbeddedTranslationCatalog(assembly, "SkyCD.Plugin.Ai.OpenAiCompatible.Translations.")]);
+                culture =>
+                {
+                    var documents = catalogs.Select(catalog => catalog.GetCatalog(culture)).OfType<string>().ToArray();
+                    return documents.Length == 0 ? null : string.Join("\n", documents);
+                });
 
             Styles.Add(new SkyCdTheme());
             foreach (var style in new[] { "TreeViewStyles", "MenuStyles" })
