@@ -21,7 +21,7 @@
         <PackageReference Include="Avalonia" Version="12.1.6" />
         <PackageReference Include="DryIoc.dll" Version="5.4.3" GeneratePathProperty="true" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageReference Include="SkyCD.Resource.Icons.LlmBackends" Version="0.2.0" />
+        <PackageReference Include="SkyCD.Resource.Icons.LlmBackends" Version="0.2.3" />
         <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" />
         <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
