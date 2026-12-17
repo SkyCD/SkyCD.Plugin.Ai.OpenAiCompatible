@@ -36,6 +36,9 @@ exceptions:
 window:
   options:
     title: "OpenAI-compatible providers"
+    provider_groups:
+      local_servers: "Local servers"
+      others: "Others"
     provider_installation:
       detect: "Detect"
       install: "Install"
