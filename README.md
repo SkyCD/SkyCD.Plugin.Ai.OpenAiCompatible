@@ -14,7 +14,9 @@ API key to prove you are allowed to use it. Most providers accept the same reque
 [Ollama](https://ollama.com), [llama.cpp](https://github.com/ggml-org/llama.cpp),
 [Jan](https://jan.ai), [KoboldCpp](https://github.com/LostRuins/koboldcpp),
 [Colibri](https://github.com/JustVugg/colibri), [LocalAI](https://localai.io) and
-[vLLM](https://vllm.ai), along with any other service that follows that format.
+[vLLM](https://vllm.ai), along with any other service that follows that format. The provider picker
+groups them under **Local servers**, **Cloud providers** (OpenAI, Azure OpenAI, Anthropic, Google
+Gemini, DeepSeek, Groq, OpenRouter, Mistral AI, xAI and more) and **Others**.
 
 ![The OpenAI-compatible providers page in the SkyCD options window](.github/images/SkyCD.Plugin.Ai.OpenAiCompatible-options.png)
 
@@ -63,6 +65,13 @@ To connect a service you set up yourself, choose **Custom local OpenAI-compatibl
 `https` when the service needs encryption, type its host name in **Address**, and paste the API key it
 issued.
 
+To use a hosted service, choose one under **Cloud providers**. The page fills in the provider's
+address, port, API base path, default model and API-key help link. Paste your API key and the model
+list loads automatically; pick a model and press **Save**. Cloud providers with an unusual endpoint
+or authentication header are declared in the same place as the presets; see
+[docs/cloud-providers.md](docs/cloud-providers.md) for the catalog schema and how to add or remove a
+provider.
+
 ## Configuration
 
 Every setting lives on **Options → Artificial Intelligence (AI) → OpenAI-compatible providers**.
@@ -81,10 +90,12 @@ Every setting lives on **Options → Artificial Intelligence (AI) → OpenAI-com
   providers need the container started by hand, and the link explains the model and GPU settings.
 - **Source** and **Port**: `http` or `https`, and the TCP port the service listens on.
 - **Address**: the host name or IP address, without a protocol, port or path.
-- **Endpoint**: read-only. It combines the three fields above and always ends in `/v1`.
+- **Endpoint**: read-only. It combines the connection fields with the selected provider's API base
+  path, for example `/v1` or Azure OpenAI's `/openai/v1`.
 - **API key**: the password the service gave you, sent with every request. Leave it empty for a
   program on your own computer, which does not check it. Providers that use keys show a help link
-  that opens the page explaining where to get one.
+  that opens the page explaining where to get one. For cloud providers, entering or updating the key
+  reloads the model list automatically; the list is cached briefly and **↻** forces a refresh.
 - **Model**: the model name sent with each request. Type any name, or take one from the list the
   provider reports.
 - **Resize large images to 448 × 448**: shrinks cached image previews before they are sent, which
@@ -113,4 +124,5 @@ reads "The AI provider could not be reached.", and the AI features report the sa
   `dotnet test SkyCD.Plugin.Ai.OpenAiCompatible.slnx -c Release --no-build`.
 
 Licenses for the bundled third-party libraries
-ship next to the plugin files as `ZstdSharp.NOTICE.txt` and `DryIoc.NOTICE.txt`.
+ship next to the plugin files as `ZstdSharp.NOTICE.txt`, `DryIoc.NOTICE.txt`,
+`LobeIcons.NOTICE.txt` and `LobeIcons.LICENSE.txt`.

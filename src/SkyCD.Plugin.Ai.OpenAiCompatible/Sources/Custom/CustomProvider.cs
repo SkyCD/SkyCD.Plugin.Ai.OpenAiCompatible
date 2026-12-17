@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible.Sources.Custom;
 
@@ -15,4 +16,5 @@ internal sealed class CustomProvider : IAiProvider
     public string? ApiKeyHelpUrl => null;
     public string? IconKey => null;
     public string Monogram => "AI";
+    public AiProviderSection Section => AiProviderSection.Others;
 }

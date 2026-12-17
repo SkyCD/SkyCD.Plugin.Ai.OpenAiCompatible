@@ -22,6 +22,7 @@
         <PackageReference Include="DryIoc.dll" Version="5.4.3" GeneratePathProperty="true" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="SkyCD.Resource.Icons.LlmBackends" Version="0.2.3" />
+        <PackageReference Include="SkyCD.Resource.Icons.Lobe" Version="6.21.0" GeneratePathProperty="true" />
         <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" />
         <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
@@ -37,8 +38,14 @@
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
+        <EmbeddedResource Include="Sources/Cloud/cloud-providers.json"
+                          LogicalName="SkyCD.Plugin.Ai.OpenAiCompatible.Sources.Cloud.cloud-providers.json" />
         <None Include="$(PkgDryIoc_dll)/LICENSE.txt" Link="DryIoc.NOTICE.txt"
               CopyToOutputDirectory="PreserveNewest" Condition="'$(PkgDryIoc_dll)' != ''" />
+        <None Include="$(PkgSkyCD_Resource_Icons_Lobe)/THIRD-PARTY-NOTICES.md" Link="LobeIcons.NOTICE.txt"
+              CopyToOutputDirectory="PreserveNewest" Condition="'$(PkgSkyCD_Resource_Icons_Lobe)' != ''" />
+        <None Include="$(PkgSkyCD_Resource_Icons_Lobe)/licenses/lobe-icons/LICENSE" Link="LobeIcons.LICENSE.txt"
+              CopyToOutputDirectory="PreserveNewest" Condition="'$(PkgSkyCD_Resource_Icons_Lobe)' != ''" />
         <None Update="ZstdSharp.NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
     </ItemGroup>

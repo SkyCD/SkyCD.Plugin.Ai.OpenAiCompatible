@@ -2,6 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.UI.Controls.Selectors.MultiSelectDropdown;
@@ -62,26 +67,31 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ProviderPicker_GroupsProvidersIntoLocalServersAndOthersSections()
+    public void ProviderPicker_GroupsProvidersIntoLocalCloudAndOthersSections()
     {
         var plugin = CreatePlugin();
         using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
         var localServers = LocalizationService.Current.Get(
             "plugins.ai.openaicompatible.window.options.provider_groups.local_servers");
+        var cloudProviders = LocalizationService.Current.Get(
+            "plugins.ai.openaicompatible.window.options.provider_groups.cloud_providers");
         var others = LocalizationService.Current.Get(
             "plugins.ai.openaicompatible.window.options.provider_groups.others");
+        var localCount = AiProviderCatalog.Providers.Count(provider =>
+            provider.Section == AiProviderSection.LocalServers);
+        var cloudCount = AiProviderCatalog.Providers.Count(provider =>
+            provider.Section == AiProviderSection.CloudProviders);
 
-        Assert.Collection(page.AiProviderItems,
-            item => Assert.Equal(localServers, Assert.IsType<SelectionSectionHeader>(item).Label),
-            item => Assert.Equal("ollama", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("colibri", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("llamacpp", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("koboldcpp", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("jan", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("localai", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal("vllm", Assert.IsType<AiProviderChoice>(item).Id),
-            item => Assert.Equal(others, Assert.IsType<SelectionSectionHeader>(item).Label),
-            item => Assert.Equal("custom", Assert.IsType<AiProviderChoice>(item).Id));
+        Assert.Equal(localServers, Assert.IsType<SelectionSectionHeader>(page.AiProviderItems[0]).Label);
+        Assert.All(page.AiProviderItems.Skip(1).Take(localCount).Cast<AiProviderChoice>(),
+            choice => Assert.Equal(AiProviderSection.LocalServers, choice.Section));
+        Assert.Equal(cloudProviders, Assert.IsType<SelectionSectionHeader>(page.AiProviderItems[1 + localCount]).Label);
+        Assert.All(page.AiProviderItems.Skip(2 + localCount).Take(cloudCount).Cast<AiProviderChoice>(),
+            choice => Assert.Equal(AiProviderSection.CloudProviders, choice.Section));
+        Assert.Equal(others, Assert.IsType<SelectionSectionHeader>(
+            page.AiProviderItems[2 + localCount + cloudCount]).Label);
+        Assert.Equal("custom", Assert.IsType<AiProviderChoice>(page.AiProviderItems[^1]).Id);
+        Assert.Equal(AiProviderCatalog.Providers.Count + 3, page.AiProviderItems.Count);
         Assert.Equal(AiProviderCatalog.Providers.Count, page.AiProviderItems.OfType<AiProviderChoice>().Count());
     }
 
@@ -92,9 +102,16 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
         using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
 
         page.AiProviders.Clear();
-        page.AiProviders.Add(new AiProviderChoice("only", "Only", "http", "127.0.0.1", 9, null, false));
+        page.AiProviders.Add(new AiProviderChoice("only", "Only", "http", "127.0.0.1", 9, null, false,
+            Section: AiProviderSection.Others));
+        page.AiProviders.Add(new AiProviderChoice("cloud-only", "Cloud Only", "https", "api.example.com", 443,
+            "model", false, Section: AiProviderSection.CloudProviders));
 
         Assert.Collection(page.AiProviderItems,
+            item => Assert.Equal(
+                LocalizationService.Current.Get("plugins.ai.openaicompatible.window.options.provider_groups.cloud_providers"),
+                Assert.IsType<SelectionSectionHeader>(item).Label),
+            item => Assert.Equal("cloud-only", Assert.IsType<AiProviderChoice>(item).Id),
             item => Assert.Equal(
                 LocalizationService.Current.Get("plugins.ai.openaicompatible.window.options.provider_groups.others"),
                 Assert.IsType<SelectionSectionHeader>(item).Label),
@@ -180,6 +197,85 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SelectingCloudProvider_AppliesPresetDefaultsAndRequestsAnApiKey()
+    {
+        var plugin = CreatePlugin();
+        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+
+        page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
+
+        Assert.Equal("https", page.AiProviderProtocol);
+        Assert.Equal("api.openai.com", page.AiProviderAddress);
+        Assert.Equal(443, page.AiProviderPort);
+        Assert.Equal("gpt-4.1-mini", page.AiProviderModel);
+        Assert.Contains("gpt-4.1-mini", page.AiProviderModels);
+        Assert.Equal("https://api.openai.com:443/v1", page.AiProviderEndpointUrl);
+        Assert.False(page.AiProviderCanStartServer);
+        Assert.True(page.ModelDiscoveryTask.IsCompleted);
+        Assert.Equal(
+            LocalizationService.Current.Get("plugins.ai.openaicompatible.window.options.cloud_models.api_key_required"),
+            page.ConnectionStatus);
+    }
+
+    [Fact]
+    public async Task CloudProvider_LoadsModelsAutomaticallyAndRefreshBypassesCache()
+    {
+        var responses = 0;
+        var handler = new StubHandler(_ => Json(++responses == 1
+            ? """{"data":[{"id":"z-model"},{"id":"a-model"}]}"""
+            : """{"data":[{"id":"refreshed-model"}]}"""));
+        var plugin = new AiProviderPlugin(configurationPath, new HttpClient(handler));
+        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+
+        page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
+        Assert.Equal(0, handler.Calls);
+        page.AiProviderApiKey = "cloud-secret";
+        page.OnProviderCredentialsCommitted();
+        await page.ModelDiscoveryTask;
+
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal("https://api.openai.com/v1/models",
+            handler.LastRequest!.RequestUri!.ToString());
+        Assert.Equal("Bearer cloud-secret", handler.LastRequest.Headers.Authorization!.ToString());
+        Assert.Equal(new[] { "a-model", "z-model" }, page.AiProviderModels);
+        Assert.Equal("a-model", page.AiProviderModel);
+        Assert.Equal(
+            LocalizationService.Current.Format(HostTextKeys.AiProviderModelsLoaded, 2),
+            page.ConnectionStatus);
+        Assert.False(page.ShowAlert);
+
+        page.OnProviderCredentialsCommitted();
+        await page.ModelDiscoveryTask;
+        Assert.Equal(1, handler.Calls);
+
+        await page.RefreshAiProviderModelsCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, handler.Calls);
+        Assert.Equal(new[] { "refreshed-model" }, page.AiProviderModels);
+        Assert.Equal("refreshed-model", page.AiProviderModel);
+    }
+
+    [Fact]
+    public async Task CloudProvider_WhenModelDiscoveryFails_ShowsTheErrorAndKeepsModels()
+    {
+        var handler = new StubHandler(_ => Json("""{"error":{"message":"bad key"}}""",
+            HttpStatusCode.Unauthorized));
+        var plugin = new AiProviderPlugin(configurationPath, new HttpClient(handler));
+        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
+        page.AiProviderApiKey = "bad-secret";
+
+        page.OnProviderCredentialsCommitted();
+        await page.ModelDiscoveryTask;
+
+        Assert.Equal(1, handler.Calls);
+        Assert.True(page.ShowAlert);
+        Assert.Contains("401", page.AlertMessage);
+        Assert.Equal(page.AlertMessage, page.ConnectionStatus);
+        Assert.Contains("gpt-4.1-mini", page.AiProviderModels);
+    }
+
+    [Fact]
     public void Accept_PersistsEnabledSettingsAndKeepsHostSettings()
     {
         var plugin = CreatePlugin();
@@ -215,5 +311,25 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
         Assert.True(page.ShowAlert);
         Assert.False(plugin.GetSettings().Enabled);
         Assert.False(File.Exists(configurationPath));
+    }
+
+    private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) => new(status)
+    {
+        Content = new StringContent(body, Encoding.UTF8, "application/json")
+    };
+
+    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        public HttpRequestMessage? LastRequest { get; private set; }
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Calls++;
+            LastRequest = request;
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(respond(request));
+        }
     }
 }

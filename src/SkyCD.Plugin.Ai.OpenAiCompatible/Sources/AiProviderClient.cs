@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -21,8 +22,12 @@ public sealed class AiProviderClient
 {
     private const int MaximumResponseBytes = 4 * 1024 * 1024;
     private const int MaximumErrorBytes = 4096;
+    private const int MaximumCachedModelLists = 32;
+    private static readonly TimeSpan ModelCacheLifetime = TimeSpan.FromMinutes(5);
     private readonly HttpClient httpClient;
     private readonly ILogger? logger;
+    private readonly object modelCacheGate = new();
+    private readonly Dictionary<string, CachedModelList> modelCache = new(StringComparer.Ordinal);
 
     public AiProviderClient(HttpClient? httpClient = null, ILogger? logger = null)
     {
@@ -81,7 +86,7 @@ public sealed class AiProviderClient
     {
         try
         {
-            var models = await ListModelsAsync(settings, cancellationToken).ConfigureAwait(false);
+            var models = await ListModelsAsync(settings, forceRefresh: true, cancellationToken).ConfigureAwait(false);
             var provider = AiProviderCatalog.Find(settings.ProviderId) ?? AiProviderCatalog.Default;
             return new AiProviderConnectionResult(true,
                 $"Connected to {provider.Name}. {models.Count} model(s) available.", models);
@@ -92,26 +97,108 @@ public sealed class AiProviderClient
         }
     }
 
-    public async Task<IReadOnlyList<string>> ListModelsAsync(AiProviderSettings settings,
+    public Task<IReadOnlyList<string>> ListModelsAsync(AiProviderSettings settings,
+        CancellationToken cancellationToken) => ListModelsAsync(settings, forceRefresh: false, cancellationToken);
+
+    public async Task<IReadOnlyList<string>> ListModelsAsync(AiProviderSettings settings, bool forceRefresh,
         CancellationToken cancellationToken)
     {
         AiProviderSettingsValidator.Validate(settings, requireEnabled: false);
-        using var request = CreateRequest(HttpMethod.Get, AiProviderCatalog.BuildEndpoint(settings) + "/models", settings);
+        var cacheKey = forceRefresh ? null : BuildModelCacheKey(settings);
+        if (cacheKey is not null && TryGetCachedModels(cacheKey, out var cached))
+        {
+            return cached;
+        }
+
+        using var request = CreateRequest(HttpMethod.Get, AiProviderCatalog.BuildModelsEndpoint(settings), settings);
         var payload = await SendAsync(request, settings, cancellationToken).ConfigureAwait(false);
-        return ParseModels(payload);
+        var models = ParseModels(payload);
+        if (cacheKey is not null)
+        {
+            StoreCachedModels(cacheKey, models);
+        }
+
+        return models;
     }
 
     private static HttpRequestMessage CreateRequest(HttpMethod method, string url, AiProviderSettings settings)
     {
         var request = new HttpRequestMessage(method, url);
         request.Headers.Accept.ParseAdd("application/json");
+        var provider = AiProviderCatalog.Find(settings.ProviderId);
+        if (provider?.Headers is { Count: > 0 } headers)
+        {
+            foreach (var header in headers)
+            {
+                request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",
-                settings.ApiKey.Trim());
+            var apiKey = settings.ApiKey.Trim();
+            var headerName = string.IsNullOrWhiteSpace(provider?.ApiKeyHeader) ? "Authorization" : provider.ApiKeyHeader;
+            var prefix = provider?.ApiKeyPrefix ?? "Bearer ";
+            if (string.Equals(headerName, "Authorization", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(prefix, "Bearer ", StringComparison.Ordinal))
+            {
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+            }
+            else
+            {
+                request.Headers.TryAddWithoutValidation(headerName, prefix + apiKey);
+            }
         }
 
         return request;
+    }
+
+    private static string BuildModelCacheKey(AiProviderSettings settings)
+    {
+        var keyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(settings.ApiKey.Trim())));
+        return string.Join('\n', settings.ProviderId, settings.Protocol, settings.Address, settings.Port,
+            AiProviderCatalog.BuildModelsEndpoint(settings), keyHash);
+    }
+
+    private bool TryGetCachedModels(string cacheKey, out IReadOnlyList<string> models)
+    {
+        lock (modelCacheGate)
+        {
+            if (modelCache.TryGetValue(cacheKey, out var cached))
+            {
+                if (cached.ExpiresAt > DateTimeOffset.UtcNow)
+                {
+                    models = cached.Models;
+                    return true;
+                }
+
+                modelCache.Remove(cacheKey);
+            }
+        }
+
+        models = [];
+        return false;
+    }
+
+    private void StoreCachedModels(string cacheKey, IReadOnlyList<string> models)
+    {
+        lock (modelCacheGate)
+        {
+            var now = DateTimeOffset.UtcNow;
+            foreach (var expired in modelCache.Where(pair => pair.Value.ExpiresAt <= now)
+                         .Select(pair => pair.Key).ToArray())
+            {
+                modelCache.Remove(expired);
+            }
+
+            while (modelCache.Count >= MaximumCachedModelLists && !modelCache.ContainsKey(cacheKey))
+            {
+                var oldest = modelCache.MinBy(pair => pair.Value.ExpiresAt);
+                modelCache.Remove(oldest.Key);
+            }
+
+            modelCache[cacheKey] = new CachedModelList(models, now + ModelCacheLifetime);
+        }
     }
 
     private async Task<string> SendAsync(HttpRequestMessage request, AiProviderSettings settings,
@@ -249,4 +336,6 @@ public sealed class AiProviderClient
             return null;
         }
     }
+
+    private sealed record CachedModelList(IReadOnlyList<string> Models, DateTimeOffset ExpiresAt);
 }

@@ -171,7 +171,8 @@
                            VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SkySpaceXxs}">
                     <TextBox PasswordChar="*"
-                             Text="{Binding AiProviderApiKey, UpdateSourceTrigger=PropertyChanged}" />
+                             Text="{Binding AiProviderApiKey, UpdateSourceTrigger=PropertyChanged}"
+                             LostFocus="OnApiKeyLostFocus" />
                     <Button Classes="pluginLink alignRight"
                             IsVisible="{Binding ShowApiKeyHelp}"
                             Command="{Binding OpenAiProviderApiKeyHelpCommand}"

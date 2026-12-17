@@ -10,8 +10,11 @@
         <ItemGroup>
             <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
                                     PackagePath="lib/$(TargetFramework)/" />
+            <TfmSpecificPackageFile Include="$(TargetDir)LobeIcons.LICENSE.txt"
+                                    Condition="Exists('$(TargetDir)LobeIcons.LICENSE.txt')"
+                                    PackagePath="lib/$(TargetFramework)/" />
             <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
-            <TfmSpecificPackageFile Include="$(TargetDir)CommunityToolkit.Mvvm.dll;$(TargetDir)SkiaSharp.dll;$(TargetDir)SkyCD.Media.Imaging.dll;$(TargetDir)SkyCD.Resource.Icons.LlmBackends.dll;$(TargetDir)ZstdSharp.dll;$(TargetDir)DryIoc.dll"
+            <TfmSpecificPackageFile Include="$(TargetDir)CommunityToolkit.Mvvm.dll;$(TargetDir)SkiaSharp.dll;$(TargetDir)SkyCD.Media.Imaging.dll;$(TargetDir)SkyCD.Resource.Icons.LlmBackends.dll;$(TargetDir)SkyCD.Resource.Icons.Lobe.dll;$(TargetDir)ZstdSharp.dll;$(TargetDir)DryIoc.dll"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- Ship desktop assets and portable fallbacks. Static libraries and debug symbols are build inputs. -->
             <PluginRuntimeFile Include="$(TargetDir)runtimes/**/*"

@@ -99,6 +99,23 @@ public sealed class AiProviderPluginTests : IDisposable
     }
 
     [Fact]
+    public void BuildEndpointUrl_IncludesCloudProviderBasePath()
+    {
+        var plugin = CreatePlugin();
+
+        var url = plugin.BuildEndpointUrl(new AiProviderSettings
+        {
+            ProviderId = "openai",
+            Protocol = "https",
+            Address = "api.openai.com",
+            Port = 443,
+            Model = "gpt-4.1-mini"
+        });
+
+        Assert.Equal("https://api.openai.com:443/v1", url);
+    }
+
+    [Fact]
     public async Task StartServerAsync_WhenProviderDoesNotSupportIt_ReturnsMessage()
     {
         var plugin = CreatePlugin();

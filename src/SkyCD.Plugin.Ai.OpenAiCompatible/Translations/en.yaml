@@ -38,7 +38,11 @@ window:
     title: "OpenAI-compatible providers"
     provider_groups:
       local_servers: "Local servers"
+      cloud_providers: "Cloud providers"
       others: "Others"
+    cloud_models:
+      api_key_required: "Enter an API key to load the provider's models."
+      loading: "Loading models..."
     provider_installation:
       detect: "Detect"
       install: "Install"

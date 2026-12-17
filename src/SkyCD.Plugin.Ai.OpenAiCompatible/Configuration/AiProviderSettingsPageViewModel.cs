@@ -5,6 +5,8 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,11 +27,17 @@ namespace SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
 /// </summary>
 public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, IDisposable
 {
+    private const string ProviderGroupsKey = "plugins.ai.openaicompatible.window.options.provider_groups.";
+    private const string CloudModelsKey = "plugins.ai.openaicompatible.window.options.cloud_models.";
     private readonly AiProviderPlugin plugin;
     private readonly IReadOnlyDictionary<string, string?> currentSettings;
     private readonly CancellationTokenSource lifetime = new();
     private AiProviderSettings savedSettings = new();
     private bool applying;
+    private CancellationTokenSource? modelDiscoveryCancellation;
+    private int modelDiscoveryVersion;
+    private Task modelDiscoveryTask = Task.CompletedTask;
+    private string? lastAutoDiscoveryKey;
 
     public AiProviderSettingsPageViewModel(AiProviderPlugin plugin,
         IReadOnlyDictionary<string, string?> currentSettings)
@@ -81,6 +89,8 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     public bool CanUseActions => !IsBusy;
 
+    internal Task ModelDiscoveryTask => modelDiscoveryTask;
+
     private void OnAiProvidersChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildAiProviderItems();
 
     private void RebuildAiProviderItems()
@@ -91,11 +101,12 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             return;
         }
 
-        var localCount = Math.Max(0, AiProviders.Count - 1);
-        AddProviderSection("plugins.ai.openaicompatible.window.options.provider_groups.local_servers",
-            AiProviders.Take(localCount));
-        AddProviderSection("plugins.ai.openaicompatible.window.options.provider_groups.others",
-            AiProviders.Skip(localCount));
+        AddProviderSection("local_servers",
+            AiProviders.Where(provider => provider.Section == AiProviderSection.LocalServers));
+        AddProviderSection("cloud_providers",
+            AiProviders.Where(provider => provider.Section == AiProviderSection.CloudProviders));
+        AddProviderSection("others",
+            AiProviders.Where(provider => provider.Section == AiProviderSection.Others));
     }
 
     private void AddProviderSection(string titleKey, IEnumerable<AiProviderChoice> providers)
@@ -106,7 +117,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             return;
         }
 
-        AiProviderItems.Add(new SelectionSectionHeader(LocalizationService.Current.Get(titleKey)));
+        AiProviderItems.Add(new SelectionSectionHeader(LocalizationService.Current.Get(ProviderGroupsKey + titleKey)));
         foreach (var provider in sectionProviders)
         {
             AiProviderItems.Add(provider);
@@ -182,6 +193,8 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         }
 
         UpdateEndpointUrl();
+        lastAutoDiscoveryKey = null;
+        StartModelDiscovery(forceRefresh: false, automatic: true);
     }
 
     private AiProviderSettings BuildSettings(bool enabled) => savedSettings with
@@ -228,6 +241,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     [RelayCommand(CanExecute = nameof(CanUseActions))]
     private async Task CheckAiProviderConnectionAsync()
     {
+        CancelModelDiscovery();
         IsBusy = true;
         AlertMessage = string.Empty;
         ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderChecking);
@@ -260,12 +274,15 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     [RelayCommand(CanExecute = nameof(CanUseActions))]
     private async Task RefreshAiProviderModelsAsync()
     {
+        CancelModelDiscovery();
         IsBusy = true;
         AlertMessage = string.Empty;
         try
         {
-            var models = await plugin.ListModelsAsync(BuildSettings(enabled: true), lifetime.Token);
+            var settings = BuildSettings(enabled: true);
+            var models = await plugin.ListModelsAsync(settings, forceRefresh: true, lifetime.Token);
             ReplaceModels(models);
+            lastAutoDiscoveryKey = BuildDiscoveryKey(settings);
             ConnectionStatus = models.Count == 0
                 ? LocalizationService.Current.Get(HostTextKeys.AiProviderNoModels)
                 : LocalizationService.Current.Format(HostTextKeys.AiProviderModelsLoaded, models.Count);
@@ -279,6 +296,125 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         {
             IsBusy = false;
         }
+    }
+
+    internal void OnProviderCredentialsCommitted()
+    {
+        if (!applying)
+        {
+            StartModelDiscovery(forceRefresh: false, automatic: true);
+        }
+    }
+
+    internal void OnProviderEndpointCommitted()
+    {
+        if (!applying)
+        {
+            StartModelDiscovery(forceRefresh: false, automatic: true);
+        }
+    }
+
+    private void StartModelDiscovery(bool forceRefresh, bool automatic)
+    {
+        CancelModelDiscovery();
+        modelDiscoveryTask = Task.CompletedTask;
+        if (SelectedAiProvider is not { DiscoverModelsDynamically: true })
+        {
+            lastAutoDiscoveryKey = null;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(AiProviderApiKey))
+        {
+            lastAutoDiscoveryKey = null;
+            if (automatic)
+            {
+                ConnectionStatus = LocalizationService.Current.Get(CloudModelsKey + "api_key_required");
+            }
+
+            return;
+        }
+
+        var settings = BuildSettings(enabled: true);
+        var discoveryKey = BuildDiscoveryKey(settings);
+        if (automatic && !forceRefresh &&
+            string.Equals(discoveryKey, lastAutoDiscoveryKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        lastAutoDiscoveryKey = discoveryKey;
+        var version = ++modelDiscoveryVersion;
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        modelDiscoveryCancellation = cancellation;
+        modelDiscoveryTask = DiscoverModelsAsync(settings, forceRefresh, version, cancellation, automatic);
+    }
+
+    private async Task DiscoverModelsAsync(AiProviderSettings settings, bool forceRefresh, int version,
+        CancellationTokenSource cancellation, bool automatic)
+    {
+        var cancellationToken = cancellation.Token;
+        try
+        {
+            if (automatic)
+            {
+                ConnectionStatus = LocalizationService.Current.Get(CloudModelsKey + "loading");
+            }
+
+            var models = await plugin.ListModelsAsync(settings, forceRefresh, cancellationToken);
+            if (version != modelDiscoveryVersion || cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ReplaceModels(models);
+            AlertMessage = string.Empty;
+            ConnectionStatus = models.Count == 0
+                ? LocalizationService.Current.Get(HostTextKeys.AiProviderNoModels)
+                : LocalizationService.Current.Format(HostTextKeys.AiProviderModelsLoaded, models.Count);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested ||
+                                                   lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (IsProviderFailure(exception))
+        {
+            if (version != modelDiscoveryVersion)
+            {
+                return;
+            }
+
+            var display = plugin.DescribeFailure(exception);
+            ConnectionStatus = display;
+            AlertMessage = display;
+        }
+    }
+
+    private static string BuildDiscoveryKey(AiProviderSettings settings)
+    {
+        var keyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(settings.ApiKey.Trim())));
+        return string.Join('\n', settings.ProviderId, settings.Protocol, settings.Address, settings.Port, keyHash);
+    }
+
+    private void CancelModelDiscovery()
+    {
+        modelDiscoveryVersion++;
+        var cancellation = modelDiscoveryCancellation;
+        modelDiscoveryCancellation = null;
+        if (cancellation is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cancellation.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        cancellation.Dispose();
     }
 
     [RelayCommand(CanExecute = nameof(AiProviderCanStartServer))]
@@ -524,6 +660,8 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
         ConnectionStatus = LocalizationService.Current.Get(HostTextKeys.AiProviderNotChecked);
         AlertMessage = string.Empty;
         UpdateEndpointUrl();
+        lastAutoDiscoveryKey = null;
+        StartModelDiscovery(forceRefresh: false, automatic: true);
     }
 
     partial void OnAiProviderProtocolChanged(string value) => UpdateEndpointUrl();
@@ -570,6 +708,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     public void Dispose()
     {
+        CancelModelDiscovery();
         try { lifetime.Cancel(); }
         catch (Exception exception) when (exception is ObjectDisposedException) { }
         lifetime.Dispose();

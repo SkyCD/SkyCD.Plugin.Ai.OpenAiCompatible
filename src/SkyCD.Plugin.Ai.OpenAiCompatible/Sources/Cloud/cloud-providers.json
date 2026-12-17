@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "address": "api.openai.com",
+      "basePath": "/v1",
+      "defaultModel": "gpt-4.1-mini",
+      "apiKeyHelpUrl": "https://platform.openai.com/api-keys",
+      "icon": "openai",
+      "monogram": "OA"
+    },
+    {
+      "id": "azure-openai",
+      "name": "Azure OpenAI",
+      "address": "YOUR-RESOURCE-NAME.openai.azure.com",
+      "basePath": "/openai/v1",
+      "defaultModel": "gpt-4.1-nano",
+      "apiKeyHelpUrl": "https://learn.microsoft.com/azure/ai-foundry/openai/how-to/create-resource",
+      "apiKeyHeader": "api-key",
+      "apiKeyPrefix": "",
+      "icon": "azureai-color",
+      "monogram": "AZ"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "address": "api.anthropic.com",
+      "basePath": "/v1",
+      "defaultModel": "claude-sonnet-4-6",
+      "apiKeyHelpUrl": "https://console.anthropic.com/settings/keys",
+      "icon": "claude-color",
+      "monogram": "AN",
+      "headers": {
+        "anthropic-version": "2023-06-01"
+      }
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini",
+      "address": "generativelanguage.googleapis.com",
+      "basePath": "/v1beta/openai",
+      "defaultModel": "gemini-2.5-flash",
+      "apiKeyHelpUrl": "https://aistudio.google.com/api-keys",
+      "icon": "gemini-color",
+      "monogram": "GM"
+    },
+    {
+      "id": "alibaba-qwen",
+      "name": "Alibaba Cloud Qwen",
+      "address": "dashscope-intl.aliyuncs.com",
+      "basePath": "/compatible-mode/v1",
+      "defaultModel": "qwen-plus",
+      "apiKeyHelpUrl": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
+      "icon": "qwen-color",
+      "monogram": "QW"
+    },
+    {
+      "id": "xiaomi-mimo",
+      "name": "Xiaomi MiMo",
+      "address": "api.xiaomimimo.com",
+      "basePath": "/v1",
+      "defaultModel": "mimo-v2.6-pro",
+      "apiKeyHelpUrl": "https://mimo.mi.com/platform/console/api-keys",
+      "icon": "xiaomimimo",
+      "monogram": "XM"
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "address": "api.x.ai",
+      "basePath": "/v1",
+      "defaultModel": "grok-4",
+      "apiKeyHelpUrl": "https://console.x.ai/",
+      "icon": "xai",
+      "monogram": "XA"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "address": "api.mistral.ai",
+      "basePath": "/v1",
+      "defaultModel": "mistral-small-latest",
+      "apiKeyHelpUrl": "https://console.mistral.ai/api-keys",
+      "icon": "mistral-color",
+      "monogram": "MS"
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "address": "api.groq.com",
+      "basePath": "/openai/v1",
+      "defaultModel": "llama-3.3-70b-versatile",
+      "apiKeyHelpUrl": "https://console.groq.com/keys",
+      "icon": "groq",
+      "monogram": "GQ"
+    },
+    {
+      "id": "together",
+      "name": "Together AI",
+      "address": "api.together.xyz",
+      "basePath": "/v1",
+      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "apiKeyHelpUrl": "https://api.together.ai/settings/api-keys",
+      "icon": "together-color",
+      "monogram": "TO"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "address": "api.deepseek.com",
+      "basePath": "/v1",
+      "defaultModel": "deepseek-chat",
+      "apiKeyHelpUrl": "https://platform.deepseek.com/api_keys",
+      "icon": "deepseek-color",
+      "monogram": "DS"
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "address": "openrouter.ai",
+      "basePath": "/api/v1",
+      "defaultModel": "openrouter/auto",
+      "apiKeyHelpUrl": "https://openrouter.ai/settings/keys",
+      "icon": "openrouter-color",
+      "monogram": "OR"
+    },
+    {
+      "id": "cerebras",
+      "name": "Cerebras",
+      "address": "api.cerebras.ai",
+      "basePath": "/v1",
+      "defaultModel": "llama3.1-8b",
+      "apiKeyHelpUrl": "https://cloud.cerebras.ai/",
+      "icon": "cerebras-color",
+      "monogram": "CB"
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks AI",
+      "address": "api.fireworks.ai",
+      "basePath": "/inference/v1",
+      "defaultModel": "accounts/fireworks/models/llama-v3p3-70b-instruct",
+      "apiKeyHelpUrl": "https://fireworks.ai/account/api-keys",
+      "icon": "fireworks-color",
+      "monogram": "FW"
+    },
+    {
+      "id": "sambanova",
+      "name": "SambaNova Cloud",
+      "address": "api.sambanova.ai",
+      "basePath": "/v1",
+      "defaultModel": "Meta-Llama-3.3-70B-Instruct",
+      "apiKeyHelpUrl": "https://cloud.sambanova.ai/apis",
+      "icon": "sambanova-color",
+      "monogram": "SN"
+    },
+    {
+      "id": "moonshot-kimi",
+      "name": "Moonshot Kimi",
+      "address": "api.moonshot.ai",
+      "basePath": "/v1",
+      "defaultModel": "kimi-k3",
+      "apiKeyHelpUrl": "https://platform.moonshot.ai/console/api-keys",
+      "icon": "kimi-color",
+      "monogram": "KM"
+    },
+    {
+      "id": "zai",
+      "name": "Z.AI",
+      "address": "api.z.ai",
+      "basePath": "/api/paas/v4",
+      "defaultModel": "glm-5.3",
+      "apiKeyHelpUrl": "https://z.ai/manage-apikey/apikey-list",
+      "icon": "zhipu-color",
+      "monogram": "ZA"
+    },
+    {
+      "id": "siliconflow",
+      "name": "SiliconFlow",
+      "address": "api.siliconflow.com",
+      "basePath": "/v1",
+      "defaultModel": "deepseek-ai/DeepSeek-V3",
+      "apiKeyHelpUrl": "https://cloud.siliconflow.com/account/ak",
+      "icon": "siliconcloud-color",
+      "monogram": "SF"
+    },
+    {
+      "id": "novita",
+      "name": "Novita AI",
+      "address": "api.novita.ai",
+      "basePath": "/v3/openai",
+      "defaultModel": "meta-llama/llama-3.3-70b-instruct",
+      "apiKeyHelpUrl": "https://novita.ai/settings/key-management",
+      "icon": "novita-color",
+      "monogram": "NV"
+    },
+    {
+      "id": "nebius",
+      "name": "Nebius Token Factory",
+      "address": "api.tokenfactory.nebius.com",
+      "basePath": "/v1",
+      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct",
+      "apiKeyHelpUrl": "https://tokenfactory.nebius.com/",
+      "icon": "nebius",
+      "monogram": "NB"
+    },
+    {
+      "id": "deepinfra",
+      "name": "DeepInfra",
+      "address": "api.deepinfra.com",
+      "basePath": "/v1/openai",
+      "modelsPath": "/v1/models",
+      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "apiKeyHelpUrl": "https://deepinfra.com/dash/api_keys",
+      "icon": "deepinfra-color",
+      "monogram": "DI"
+    },
+    {
+      "id": "cohere",
+      "name": "Cohere",
+      "address": "api.cohere.ai",
+      "basePath": "/compatibility/v1",
+      "defaultModel": "command-a-03-2025",
+      "apiKeyHelpUrl": "https://dashboard.cohere.com/api-keys",
+      "icon": "cohere-color",
+      "monogram": "CO"
+    }
+  ]
+}

@@ -31,6 +31,15 @@ public partial class AiProviderSettingsView : UserControl
     private void OnAddressLostFocus(object? sender, RoutedEventArgs e)
     {
         if (DataContext is AiProviderSettingsPageViewModel viewModel)
+        {
             viewModel.ValidateAddress();
+            viewModel.OnProviderEndpointCommitted();
+        }
+    }
+
+    private void OnApiKeyLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is AiProviderSettingsPageViewModel viewModel)
+            viewModel.OnProviderCredentialsCommitted();
     }
 }
