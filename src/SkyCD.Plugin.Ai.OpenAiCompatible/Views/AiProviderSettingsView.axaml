@@ -3,6 +3,7 @@
              xmlns:input="using:SkyCD.UI.Controls.Inputs"
              xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
              xmlns:models="clr-namespace:SkyCD.Plugin.Ai.OpenAiCompatible.Models"
+             xmlns:multiSelect="clr-namespace:SkyCD.UI.Controls.Selectors.MultiSelectDropdown;assembly=SkyCD.UI.Components"
              xmlns:converters="clr-namespace:SkyCD.Plugin.Ai.OpenAiCompatible.Views"
              xmlns:settings="clr-namespace:SkyCD.Plugin.Ai.OpenAiCompatible.Configuration"
              xmlns:bindingConverters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
@@ -72,10 +73,21 @@
                           Padding="{DynamicResource SkyComboBoxContentPadding}"
                           IsEnabled="{Binding CanUseActions}"
                           ItemContainerTheme="{StaticResource AiProviderComboBoxItemTheme}"
-                          ItemsSource="{Binding AiProviders}"
+                          ItemsSource="{Binding AiProviderItems}"
                           SelectedItem="{Binding SelectedAiProvider}"
-                          ItemTemplate="{StaticResource AiProviderChoiceTemplate}"
-                          SelectionBoxItemTemplate="{StaticResource AiProviderChoiceTemplate}" />
+                          SelectionBoxItemTemplate="{StaticResource AiProviderChoiceTemplate}">
+                    <ComboBox.DataTemplates>
+                        <DataTemplate DataType="models:AiProviderChoice">
+                            <ContentControl Content="{Binding}"
+                                            ContentTemplate="{StaticResource AiProviderChoiceTemplate}" />
+                        </DataTemplate>
+                        <DataTemplate DataType="multiSelect:SelectionSectionHeader">
+                            <TextBlock Text="{Binding Label}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeForegroundLowBrush}" />
+                        </DataTemplate>
+                    </ComboBox.DataTemplates>
+                </ComboBox>
             </Grid>
             <StackPanel Spacing="{DynamicResource SkySpaceXs}" IsVisible="{Binding ShowProviderSource}">
                 <WrapPanel ItemsAlignment="End" ItemSpacing="{DynamicResource SkySpaceSm}"

@@ -17,6 +17,7 @@ using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Views;
 using SkyCD.TestSupport;
 using SkyCD.UI.Controls.Inputs;
+using SkyCD.UI.Controls.Selectors.MultiSelectDropdown;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -263,8 +264,17 @@ public sealed class AiProviderSettingsViewTests : IDisposable
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             var rows = picker.GetRealizedContainers().OfType<ComboBoxItem>().ToList();
-            Assert.Equal(picker.ItemCount, rows.Count);
-            Assert.All(rows, row =>
+            Assert.NotEmpty(rows);
+            var headerRows = rows.Where(row => row.DataContext is SelectionSectionHeader).ToList();
+            Assert.NotEmpty(headerRows);
+            Assert.All(headerRows, row =>
+            {
+                Assert.False(row.IsEnabled);
+                Assert.False(row.Focusable);
+            });
+            var providerRows = rows.Where(row => row.DataContext is AiProviderChoice).ToList();
+            Assert.NotEmpty(providerRows);
+            Assert.All(providerRows, row =>
             {
                 var choice = Assert.IsType<AiProviderChoice>(row.DataContext);
                 Assert.Contains(Texts(row), text => text == choice.Name);
@@ -279,6 +289,15 @@ public sealed class AiProviderSettingsViewTests : IDisposable
                     Assert.DoesNotContain(choice.Monogram, Texts(row));
                 }
             });
+
+            picker.ScrollIntoView(viewModel.AiProviders[^1]);
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var customRow = picker.GetRealizedContainers().OfType<ComboBoxItem>()
+                .Single(row => row.DataContext is AiProviderChoice { Id: "custom" });
+            Assert.Contains(Texts(customRow), text => text == "Custom local OpenAI-compatible");
+            Assert.Null(Icon(customRow));
+            Assert.Contains("AI", Texts(customRow));
 
             viewModel.AiProviders.Clear();
             viewModel.AiProviders.Add(new AiProviderChoice(
@@ -296,6 +315,60 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en", "Local servers", "Others")]
+    [InlineData("lt", "Vietiniai serveriai", "Kita")]
+    public void Picker_GroupsProvidersIntoLocalizedSections(string culture, string localServers, string others)
+    {
+        var previousCulture = LocalizationService.Current.CurrentCulture;
+        LocalizationService.Current.SetCulture(CultureInfo.GetCultureInfo(culture));
+        try
+        {
+            using var viewModel = CreatePageViewModel();
+            var view = new AiProviderSettingsView(viewModel);
+            var window = ShowView(view);
+            try
+            {
+                var picker = Assert.IsType<ComboBox>(view.FindControl<ComboBox>("AiProviderComboBox"));
+                Assert.Equal(new[] { localServers, others }, viewModel.AiProviderItems
+                    .OfType<SelectionSectionHeader>().Select(header => header.Label));
+                Assert.Equal(AiProviderCatalog.Providers.Count - 1, viewModel.AiProviderItems
+                    .Skip(1).TakeWhile(item => item is AiProviderChoice).Count());
+                Assert.IsType<SelectionSectionHeader>(viewModel.AiProviderItems[^2]);
+                Assert.Equal("custom", Assert.IsType<AiProviderChoice>(viewModel.AiProviderItems[^1]).Id);
+
+                picker.IsDropDownOpen = true;
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                var topHeaderRows = picker.GetRealizedContainers().OfType<ComboBoxItem>()
+                    .Where(row => row.DataContext is SelectionSectionHeader).ToList();
+                Assert.Contains(topHeaderRows, row =>
+                    Assert.IsType<SelectionSectionHeader>(row.DataContext).Label == localServers);
+                Assert.All(topHeaderRows, row =>
+                {
+                    Assert.False(row.IsEnabled);
+                    Assert.False(row.Focusable);
+                });
+
+                picker.ScrollIntoView(viewModel.AiProviderItems[^2]);
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                var bottomHeaderRows = picker.GetRealizedContainers().OfType<ComboBoxItem>()
+                    .Where(row => row.DataContext is SelectionSectionHeader).ToList();
+                Assert.Contains(bottomHeaderRows, row =>
+                    Assert.IsType<SelectionSectionHeader>(row.DataContext).Label == others);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            LocalizationService.Current.SetCulture(previousCulture);
         }
     }
 

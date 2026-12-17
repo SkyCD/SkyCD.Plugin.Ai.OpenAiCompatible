@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
+using SkyCD.UI.Controls.Selectors.MultiSelectDropdown;
 using SkyCD.UI.Localization;
 using SkyCD.TestSupport;
 using Xunit;
@@ -58,6 +59,46 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
         Assert.Contains("qwen3", page.AiProviderModels);
         Assert.Equal("http://127.0.0.1:11434/v1", page.AiProviderEndpointUrl);
         Assert.True(page.AiProviderCanStartServer);
+    }
+
+    [Fact]
+    public void ProviderPicker_GroupsProvidersIntoLocalServersAndOthersSections()
+    {
+        var plugin = CreatePlugin();
+        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        var localServers = LocalizationService.Current.Get(
+            "plugins.ai.openaicompatible.window.options.provider_groups.local_servers");
+        var others = LocalizationService.Current.Get(
+            "plugins.ai.openaicompatible.window.options.provider_groups.others");
+
+        Assert.Collection(page.AiProviderItems,
+            item => Assert.Equal(localServers, Assert.IsType<SelectionSectionHeader>(item).Label),
+            item => Assert.Equal("ollama", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("colibri", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("llamacpp", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("koboldcpp", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("jan", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("localai", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal("vllm", Assert.IsType<AiProviderChoice>(item).Id),
+            item => Assert.Equal(others, Assert.IsType<SelectionSectionHeader>(item).Label),
+            item => Assert.Equal("custom", Assert.IsType<AiProviderChoice>(item).Id));
+        Assert.Equal(AiProviderCatalog.Providers.Count, page.AiProviderItems.OfType<AiProviderChoice>().Count());
+    }
+
+    [Fact]
+    public void ProviderPicker_RebuildsSectionsWhenProvidersChange()
+    {
+        var plugin = CreatePlugin();
+        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+
+        page.AiProviders.Clear();
+        page.AiProviders.Add(new AiProviderChoice("only", "Only", "http", "127.0.0.1", 9, null, false));
+
+        Assert.Collection(page.AiProviderItems,
+            item => Assert.Equal(
+                LocalizationService.Current.Get("plugins.ai.openaicompatible.window.options.provider_groups.others"),
+                Assert.IsType<SelectionSectionHeader>(item).Label),
+            item => Assert.Equal("only", Assert.IsType<AiProviderChoice>(item).Id));
     }
 
     [Fact]

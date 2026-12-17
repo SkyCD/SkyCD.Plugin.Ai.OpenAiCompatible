@@ -36,6 +36,9 @@ exceptions:
 window:
   options:
     title: "Su „OpenAI“ suderinami teikėjai"
+    provider_groups:
+      local_servers: "Vietiniai serveriai"
+      others: "Kita"
     provider_installation:
       detect: "Aptikti"
       install: "Įdiegti"

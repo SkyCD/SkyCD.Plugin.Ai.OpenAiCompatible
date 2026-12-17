@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -13,6 +14,7 @@ using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
 using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.UI.Controls.Selectors.MultiSelectDropdown;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
@@ -40,6 +42,9 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
             AiProviders.Add(provider);
         }
 
+        AiProviders.CollectionChanged += OnAiProvidersChanged;
+        RebuildAiProviderItems();
+
         try
         {
             ApplySettings(plugin.GetSettings());
@@ -52,6 +57,7 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     }
 
     public ObservableCollection<AiProviderChoice> AiProviders { get; } = [];
+    public ObservableCollection<object> AiProviderItems { get; } = [];
     public ObservableCollection<string> AiProviderProtocols { get; } = ["http", "https"];
     public ObservableCollection<string> AiProviderModels { get; } = [];
 
@@ -74,6 +80,38 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     public bool AiProviderCanStartServer => CanStartServer && !IsBusy;
 
     public bool CanUseActions => !IsBusy;
+
+    private void OnAiProvidersChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildAiProviderItems();
+
+    private void RebuildAiProviderItems()
+    {
+        AiProviderItems.Clear();
+        if (AiProviders.Count == 0)
+        {
+            return;
+        }
+
+        var localCount = Math.Max(0, AiProviders.Count - 1);
+        AddProviderSection("plugins.ai.openaicompatible.window.options.provider_groups.local_servers",
+            AiProviders.Take(localCount));
+        AddProviderSection("plugins.ai.openaicompatible.window.options.provider_groups.others",
+            AiProviders.Skip(localCount));
+    }
+
+    private void AddProviderSection(string titleKey, IEnumerable<AiProviderChoice> providers)
+    {
+        var sectionProviders = providers.ToArray();
+        if (sectionProviders.Length == 0)
+        {
+            return;
+        }
+
+        AiProviderItems.Add(new SelectionSectionHeader(LocalizationService.Current.Get(titleKey)));
+        foreach (var provider in sectionProviders)
+        {
+            AiProviderItems.Add(provider);
+        }
+    }
 
     private IAiProvider? SelectedDefinition => AiProviderCatalog.FindDefinition(SelectedAiProvider);
 
