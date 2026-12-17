@@ -1610,6 +1610,7 @@
           "SkiaSharp": "[3.119.4, )",
           "SkyCD.Media.Imaging": "[0.1.0, )",
           "SkyCD.Resource.Icons.LlmBackends": "[0.2.3, )",
+          "SkyCD.Resource.Icons.Lobe": "[6.21.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.86, 3.0.0-alpha.86]",
           "ZstdSharp.Port": "[0.9.1, )"
         }

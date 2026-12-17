@@ -51,6 +51,12 @@
         "resolved": "0.2.3",
         "contentHash": "Cmd8uQa9zy/6YaCUvIXwcwXZrRPWDqm8tbdcvk/M0nghoHFxeDjfC9+1O7/4aEwH004JWQdEuNI46myn3mwFJQ=="
       },
+      "SkyCD.Resource.Icons.Lobe": {
+        "type": "Direct",
+        "requested": "[6.21.0, )",
+        "resolved": "6.21.0",
+        "contentHash": "kSmfXXndfpWSGTISvsAp9qP0Y8Fm0v2+UiL97Gi4L6R+NOLbKFfQVMGH/aXkVe34RAD8fN7WsYePppDT93BtWg=="
+      },
       "SkyCD.SDK": {
         "type": "Direct",
         "requested": "[3.0.0-alpha.86, 3.0.0-alpha.86]",

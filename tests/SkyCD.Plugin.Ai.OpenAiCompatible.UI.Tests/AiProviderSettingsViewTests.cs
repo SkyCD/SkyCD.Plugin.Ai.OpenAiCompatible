@@ -318,10 +318,46 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public void CloudProviderRows_ShowPackagedIconInsteadOfMonogram()
+    {
+        using var viewModel = CreatePageViewModel();
+        var view = new AiProviderSettingsView(viewModel);
+        var window = ShowView(view);
+        try
+        {
+            viewModel.SelectedAiProvider = viewModel.AiProviders.Single(provider => provider.Id == "openai");
+            var picker = Assert.IsType<ComboBox>(view.FindControl<ComboBox>("AiProviderComboBox"));
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains(Texts(picker), text => text == "OpenAI");
+            Assert.NotNull(Icon(picker));
+            Assert.DoesNotContain("OA", Texts(picker));
+
+            picker.IsDropDownOpen = true;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            picker.ScrollIntoView(viewModel.SelectedAiProvider);
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var openaiRow = picker.GetRealizedContainers().OfType<ComboBoxItem>()
+                .Single(row => row.DataContext is AiProviderChoice { Id: "openai" });
+            Assert.NotNull(Icon(openaiRow));
+            Assert.Contains(Texts(openaiRow), text => text == "OpenAI");
+            Assert.DoesNotContain("OA", Texts(openaiRow));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
-    [InlineData("en", "Local servers", "Others")]
-    [InlineData("lt", "Vietiniai serveriai", "Kita")]
-    public void Picker_GroupsProvidersIntoLocalizedSections(string culture, string localServers, string others)
+    [InlineData("en", "Local servers", "Cloud providers", "Others")]
+    [InlineData("lt", "Vietiniai serveriai", "Debesų teikėjai", "Kita")]
+    public void Picker_GroupsProvidersIntoLocalizedSections(string culture, string localServers,
+        string cloudProviders, string others)
     {
         var previousCulture = LocalizationService.Current.CurrentCulture;
         LocalizationService.Current.SetCulture(CultureInfo.GetCultureInfo(culture));
@@ -333,10 +369,15 @@ public sealed class AiProviderSettingsViewTests : IDisposable
             try
             {
                 var picker = Assert.IsType<ComboBox>(view.FindControl<ComboBox>("AiProviderComboBox"));
-                Assert.Equal(new[] { localServers, others }, viewModel.AiProviderItems
+                Assert.Equal(new[] { localServers, cloudProviders, others }, viewModel.AiProviderItems
                     .OfType<SelectionSectionHeader>().Select(header => header.Label));
-                Assert.Equal(AiProviderCatalog.Providers.Count - 1, viewModel.AiProviderItems
+                var localCount = AiProviderCatalog.Providers.Count(provider =>
+                    provider.Section == AiProviderSection.LocalServers);
+                Assert.Equal(localCount, viewModel.AiProviderItems
                     .Skip(1).TakeWhile(item => item is AiProviderChoice).Count());
+                var cloudHeader = viewModel.AiProviderItems.OfType<SelectionSectionHeader>()
+                    .Single(header => header.Label == cloudProviders);
+                Assert.Equal(cloudHeader, viewModel.AiProviderItems[1 + localCount]);
                 Assert.IsType<SelectionSectionHeader>(viewModel.AiProviderItems[^2]);
                 Assert.Equal("custom", Assert.IsType<AiProviderChoice>(viewModel.AiProviderItems[^1]).Id);
 
@@ -352,6 +393,14 @@ public sealed class AiProviderSettingsViewTests : IDisposable
                     Assert.False(row.IsEnabled);
                     Assert.False(row.Focusable);
                 });
+
+                picker.ScrollIntoView(cloudHeader);
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                var cloudHeaderRows = picker.GetRealizedContainers().OfType<ComboBoxItem>()
+                    .Where(row => row.DataContext is SelectionSectionHeader).ToList();
+                Assert.Contains(cloudHeaderRows, row =>
+                    Assert.IsType<SelectionSectionHeader>(row.DataContext).Label == cloudProviders);
 
                 picker.ScrollIntoView(viewModel.AiProviderItems[^2]);
                 window.UpdateLayout();

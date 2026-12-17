@@ -2,6 +2,14 @@ using System.Collections.Generic;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 
+/// <summary>Section of the provider picker a preset belongs to.</summary>
+public enum AiProviderSection
+{
+    LocalServers,
+    CloudProviders,
+    Others
+}
+
 /// <summary>One provider preset offered by the AI provider plugin.</summary>
 /// <param name="Id">Stable provider identifier.</param>
 /// <param name="Name">User-facing provider name.</param>
@@ -20,9 +28,23 @@ namespace SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 /// empty when the preset has no artwork and the page draws <paramref name="Monogram"/>.
 /// </param>
 /// <param name="Monogram">One to three letters drawn when <paramref name="IconKey"/> does not load.</param>
+/// <param name="Section">Picker section the preset is grouped under.</param>
+/// <param name="BasePath">API path prefix appended to the origin for chat completions and default model listing.</param>
+/// <param name="DiscoverModelsDynamically">Whether the model list is loaded from the provider instead of suggested statically.</param>
+/// <param name="ModelsPath">Optional absolute path overriding the default <c>{BasePath}/models</c> model list path.</param>
+/// <param name="ApiKeyHeader">HTTP header used to send the API key.</param>
+/// <param name="ApiKeyPrefix">Value prefix placed before the API key in <paramref name="ApiKeyHeader"/>.</param>
+/// <param name="Headers">Additional static request headers required by the provider.</param>
 public sealed record AiProviderChoice(string Id, string Name, string Protocol, string Address, int Port,
     string? DefaultModel, bool CanStartServer, IReadOnlyList<string>? SuggestedModels = null,
-    string? ApiKeyHelpUrl = null, string? IconKey = null, string Monogram = "");
+    string? ApiKeyHelpUrl = null, string? IconKey = null, string Monogram = "",
+    AiProviderSection Section = AiProviderSection.LocalServers,
+    string BasePath = AiProviderCatalog.EndpointPath,
+    bool DiscoverModelsDynamically = false,
+    string? ModelsPath = null,
+    string ApiKeyHeader = "Authorization",
+    string ApiKeyPrefix = "Bearer ",
+    IReadOnlyDictionary<string, string>? Headers = null);
 
 /// <summary>Persisted provider connection and generation settings.</summary>
 public sealed record AiProviderSettings

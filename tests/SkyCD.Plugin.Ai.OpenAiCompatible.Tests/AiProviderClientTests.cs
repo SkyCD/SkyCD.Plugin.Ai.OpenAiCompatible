@@ -124,6 +124,148 @@ public sealed class AiProviderClientTests
     }
 
     [Fact]
+    public async Task ListModelsAsync_UsesProviderBasePathAndApiKeyHeader()
+    {
+        var handler = new RecordingHandler(_ => Json("""{"data":[{"id":"gpt-4.1"}]}"""));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = new AiProviderSettings
+        {
+            ProviderId = "azure-openai",
+            Protocol = "https",
+            Address = "demo.openai.azure.com",
+            Port = 443,
+            ApiKey = "azure-secret",
+            Model = "gpt-4.1-nano"
+        };
+
+        var models = await client.ListModelsAsync(settings, CancellationToken.None);
+
+        Assert.Equal(new[] { "gpt-4.1" }, models);
+        Assert.Equal("https://demo.openai.azure.com/openai/v1/models",
+            handler.LastRequest!.RequestUri!.ToString());
+        Assert.Equal("azure-secret", Assert.Single(handler.LastRequest.Headers.GetValues("api-key")));
+        Assert.Null(handler.LastRequest.Headers.Authorization);
+    }
+
+    [Fact]
+    public async Task Requests_IncludeProviderStaticHeaders()
+    {
+        var handler = new RecordingHandler(_ => Json("""
+            {"choices":[{"message":{"content":"ok"}}]}
+            """));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = new AiProviderSettings
+        {
+            ProviderId = "anthropic",
+            Protocol = "https",
+            Address = "api.anthropic.com",
+            Port = 443,
+            ApiKey = "anthropic-secret",
+            Model = "claude-sonnet-4-6",
+            Enabled = true
+        };
+
+        await client.AskAsync(settings, "image.png", "Describe.", null, CancellationToken.None);
+
+        Assert.Equal("https://api.anthropic.com/v1/chat/completions",
+            handler.LastRequest!.RequestUri!.ToString());
+        Assert.Equal("Bearer anthropic-secret", handler.LastRequest.Headers.Authorization!.ToString());
+        Assert.Equal("2023-06-01", Assert.Single(handler.LastRequest.Headers.GetValues("anthropic-version")));
+    }
+
+    [Fact]
+    public async Task DeepInfra_UsesSeparateOpenAiChatAndModelPaths()
+    {
+        var handler = new RecordingHandler(_ =>
+            Json("""{"data":[{"id":"m"}],"choices":[{"message":{"content":"ok"}}]}"""));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = new AiProviderSettings
+        {
+            ProviderId = "deepinfra",
+            Protocol = "https",
+            Address = "api.deepinfra.com",
+            Port = 443,
+            ApiKey = "secret",
+            Model = "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            Enabled = true
+        };
+
+        var models = await client.ListModelsAsync(settings, forceRefresh: true, CancellationToken.None);
+        Assert.Equal(new[] { "m" }, models);
+        Assert.Equal("https://api.deepinfra.com/v1/models",
+            handler.LastRequest!.RequestUri!.ToString());
+
+        var result = await client.AskAsync(settings, "image.png", "Describe.", null, CancellationToken.None);
+        Assert.Equal("ok", result);
+        Assert.Equal("https://api.deepinfra.com/v1/openai/chat/completions",
+            handler.LastRequest!.RequestUri!.ToString());
+    }
+
+    [Fact]
+    public async Task ListModelsAsync_CachesByConnectionUntilForcedRefresh()
+    {
+        var responses = 0;
+        var handler = new RecordingHandler(_ => Json(++responses == 1
+            ? """{"data":[{"id":"b"},{"id":"a"}]}"""
+            : """{"data":[{"id":"c"}]}"""));
+        var client = new AiProviderClient(new HttpClient(handler));
+
+        var first = await client.ListModelsAsync(Settings(), CancellationToken.None);
+        var cached = await client.ListModelsAsync(Settings(), CancellationToken.None);
+        var refreshed = await client.ListModelsAsync(Settings(), forceRefresh: true, CancellationToken.None);
+
+        Assert.Equal(new[] { "a", "b" }, first);
+        Assert.Equal(first, cached);
+        Assert.Equal(new[] { "c" }, refreshed);
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
+    public async Task ListModelsAsync_WhenKeyOrAddressChanges_MissesCache()
+    {
+        var handler = new RecordingHandler(_ => Json("""{"data":[{"id":"m"}]}"""));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = Settings();
+        settings = settings with { ProviderId = "openai", Protocol = "https", Address = "api.openai.com", Port = 443 };
+
+        await client.ListModelsAsync(settings, CancellationToken.None);
+        await client.ListModelsAsync(settings with { ApiKey = "other" }, CancellationToken.None);
+        await client.ListModelsAsync(settings with { Address = "mirror.openai.com" }, CancellationToken.None);
+
+        Assert.Equal(3, handler.Calls);
+    }
+
+    [Fact]
+    public async Task ListModelsAsync_WhenRequestFails_DoesNotCacheFailure()
+    {
+        var handler = new RecordingHandler(_ => Json("""{"error":{"message":"bad key"}}""",
+            HttpStatusCode.Unauthorized));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = Settings() with { ProviderId = "openai", Protocol = "https", Address = "api.openai.com", Port = 443 };
+
+        await Assert.ThrowsAnyAsync<AiProviderException>(() =>
+            client.ListModelsAsync(settings, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<AiProviderException>(() =>
+            client.ListModelsAsync(settings, CancellationToken.None));
+
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
+    public async Task CheckConnectionAsync_BypassesCachedModelList()
+    {
+        var handler = new RecordingHandler(_ => Json("""{"data":[{"id":"m"}]}"""));
+        var client = new AiProviderClient(new HttpClient(handler));
+        var settings = Settings() with { ProviderId = "openai", Protocol = "https", Address = "api.openai.com", Port = 443 };
+
+        await client.ListModelsAsync(settings, CancellationToken.None);
+        var result = await client.CheckConnectionAsync(settings, CancellationToken.None);
+
+        Assert.True(result.IsConnected);
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
     public async Task CheckConnectionAsync_WhenReachable_ReportsModels()
     {
         var handler = new RecordingHandler(_ => Json("""{"data":[{"id":"m1"}]}"""));

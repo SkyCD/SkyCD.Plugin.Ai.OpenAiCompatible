@@ -1,4 +1,3 @@
-using SkyCD.Resource.Icons.LlmBackends;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -110,7 +109,7 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
                 var endpoint = AiProviderCatalog.BuildEndpoint(settings);
                 return [new OpenAIService(this, ServiceId(settings), $"{provider.Name} · {settings.Model}",
                     settings.Model, new Uri(endpoint).GetLeftPart(UriPartial.Authority),
-                    ReadServiceIcon(provider.Id))];
+                    ReadServiceIcon(provider.IconKey))];
             }
             catch (Exception exception) when (exception is AiProviderException or IOException or UnauthorizedAccessException)
             {
@@ -149,15 +148,23 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)));
     }
 
-    private static byte[] ReadServiceIcon(string providerId)
+    private static byte[] ReadServiceIcon(string? iconKey)
     {
-        using var resource = BackendIcons.OpenPng(providerId, 16);
-        if (resource is null)
-            return [];
+        try
+        {
+            using var resource = ProviderIconLoader.OpenPng(iconKey, ProviderIconLoader.IsDarkTheme());
+            if (resource is null)
+                return [];
 
-        using var bytes = new MemoryStream();
-        resource.CopyTo(bytes);
-        return bytes.ToArray();
+            using var bytes = new MemoryStream();
+            resource.CopyTo(bytes);
+            return bytes.ToArray();
+        }
+        catch (Exception exception) when (exception is IOException or ArgumentException or NotSupportedException
+                                           or InvalidOperationException)
+        {
+            return [];
+        }
     }
 
     private sealed class OpenAIService(AiProviderPlugin plugin, string id, string name, string model,
@@ -213,6 +220,9 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
 
     public Task<IReadOnlyList<string>> ListModelsAsync(AiProviderSettings settings,
         CancellationToken cancellationToken) => client.ListModelsAsync(settings, cancellationToken);
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(AiProviderSettings settings, bool forceRefresh,
+        CancellationToken cancellationToken) => client.ListModelsAsync(settings, forceRefresh, cancellationToken);
 
     public Task<string?> StartServerAsync(AiProviderSettings settings, CancellationToken cancellationToken)
     {

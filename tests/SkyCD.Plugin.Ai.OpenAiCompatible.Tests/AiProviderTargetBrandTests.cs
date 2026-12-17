@@ -14,6 +14,8 @@ public sealed class AiProviderTargetBrandTests
 {
     [Theory]
     [InlineData("ollama", true)]
+    [InlineData("openai", true)]
+    [InlineData("azure-openai", true)]
     [InlineData("custom", false)]
     public void TargetsCarryProviderArtworkBytes(string providerId, bool hasIcon)
     {
@@ -23,7 +25,7 @@ public sealed class AiProviderTargetBrandTests
         plugin.SaveSettings(new AiProviderSettings
         {
             ProviderId = providerId,
-            Protocol = "http",
+            Protocol = preset.Protocol,
             Address = preset.Address,
             Port = preset.Port,
             Model = "test-model",

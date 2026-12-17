@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
 
@@ -16,6 +17,13 @@ internal interface IAiProvider
     string? ApiKeyHelpUrl { get; }
     string? IconKey { get; }
     string Monogram { get; }
+    AiProviderSection Section => AiProviderSection.LocalServers;
+    string BasePath => AiProviderCatalog.EndpointPath;
+    bool DiscoverModelsDynamically => false;
+    string? ModelsPath => null;
+    string ApiKeyHeader => "Authorization";
+    string ApiKeyPrefix => "Bearer ";
+    IReadOnlyDictionary<string, string>? Headers => null;
     string? Source => null;
     IProviderInstaller? Installer => null;
     string? InstallerName => Installer?.Name;

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
+using SkyCD.Plugin.Ai.OpenAiCompatible.Views;
 using Xunit;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
@@ -9,15 +10,59 @@ namespace SkyCD.Plugin.Ai.OpenAiCompatible.Tests;
 
 public sealed class AiProviderCatalogTests
 {
+    private static readonly string[] LocalProviderIds =
+        ["ollama", "colibri", "llamacpp", "koboldcpp", "jan", "localai", "vllm"];
+
     [Fact]
     public void RegisteredProvidersResolveAsStableInstancesInPickerOrder()
     {
-        var definitions = AiProviderContainer.Providers;
-        Assert.Equal(new[] { "ollama", "colibri", "llamacpp", "koboldcpp", "jan", "localai", "vllm", "custom" },
-            definitions.Select(provider => provider.Id));
-        Assert.All(AiProviderCatalog.Providers, choice =>
-            Assert.Same(definitions.Single(provider => provider.Id == choice.Id), AiProviderCatalog.FindDefinition(choice)));
+        var definitions = AiProviderCatalog.Providers;
+        Assert.Equal(LocalProviderIds, definitions.Take(LocalProviderIds.Length).Select(provider => provider.Id));
+        Assert.Equal("openai", definitions[LocalProviderIds.Length].Id);
+        Assert.Equal("custom", definitions[^1].Id);
+        Assert.All(definitions, choice =>
+            Assert.Same(AiProviderCatalog.FindDefinition(choice), AiProviderCatalog.FindDefinition(AiProviderCatalog.Find(choice.Id))));
+        Assert.Equal("custom", definitions.Single(provider => provider.Section == AiProviderSection.Others).Id);
+        Assert.All(definitions.Where(provider => provider.Section == AiProviderSection.CloudProviders),
+            provider => Assert.True(provider.DiscoverModelsDynamically, provider.Id));
         Assert.Equal("ollama", AiProviderCatalog.Default.Id);
+    }
+
+    [Fact]
+    public void CloudProviders_AreBetweenLocalAndCustomSections()
+    {
+        var sections = AiProviderCatalog.Providers.Select(provider => provider.Section).ToArray();
+
+        Assert.Equal(AiProviderSection.LocalServers, sections[0]);
+        Assert.Equal(AiProviderSection.CloudProviders, sections[LocalProviderIds.Length]);
+        Assert.Equal(AiProviderSection.CloudProviders, sections[^2]);
+        Assert.Equal(AiProviderSection.Others, sections[^1]);
+        Assert.True(AiProviderCatalog.Providers.Count(provider =>
+            provider.Section == AiProviderSection.CloudProviders) >= 20);
+    }
+
+    [Fact]
+    public void CloudProviders_DeclareBasePathAndAuthenticationConventions()
+    {
+        var openai = AiProviderCatalog.Find("openai")!;
+        Assert.Equal("/v1", openai.BasePath);
+        Assert.Null(openai.SuggestedModels);
+        Assert.Equal("gpt-4.1-mini", openai.DefaultModel);
+        Assert.True(openai.DiscoverModelsDynamically);
+
+        var azure = AiProviderCatalog.Find("azure-openai")!;
+        Assert.Equal("https", azure.Protocol);
+        Assert.Equal(443, azure.Port);
+        Assert.Equal("/openai/v1", azure.BasePath);
+        Assert.Equal("api-key", azure.ApiKeyHeader);
+        Assert.Equal(string.Empty, azure.ApiKeyPrefix);
+
+        var anthropic = AiProviderCatalog.Find("anthropic")!;
+        Assert.Equal("2023-06-01", anthropic.Headers!["anthropic-version"]);
+
+        var deepinfra = AiProviderCatalog.Find("deepinfra")!;
+        Assert.Equal("/v1/openai", deepinfra.BasePath);
+        Assert.Equal("/v1/models", deepinfra.ModelsPath);
     }
 
     [Fact]
@@ -33,6 +78,34 @@ public sealed class AiProviderCatalogTests
         var endpoint = AiProviderCatalog.BuildEndpoint(settings);
 
         Assert.Equal("http://127.0.0.1:11434/v1", endpoint);
+    }
+
+    [Fact]
+    public void BuildEndpoint_UsesCloudProviderBasePathAndOptionalModelsPath()
+    {
+        var azure = new AiProviderSettings
+        {
+            ProviderId = "azure-openai",
+            Protocol = "https",
+            Address = "demo.openai.azure.com",
+            Port = 443
+        };
+        Assert.Equal("https://demo.openai.azure.com:443/openai/v1",
+            AiProviderCatalog.BuildEndpoint(azure));
+        Assert.Equal("https://demo.openai.azure.com:443/openai/v1/models",
+            AiProviderCatalog.BuildModelsEndpoint(azure));
+
+        var deepinfra = new AiProviderSettings
+        {
+            ProviderId = "deepinfra",
+            Protocol = "https",
+            Address = "api.deepinfra.com",
+            Port = 443
+        };
+        Assert.Equal("https://api.deepinfra.com:443/v1/openai",
+            AiProviderCatalog.BuildEndpoint(deepinfra));
+        Assert.Equal("https://api.deepinfra.com:443/v1/models",
+            AiProviderCatalog.BuildModelsEndpoint(deepinfra));
     }
 
     [Theory]
@@ -61,17 +134,20 @@ public sealed class AiProviderCatalogTests
     [Fact]
     public void Providers_AreLocalServicesOnly()
     {
-        Assert.All(AiProviderCatalog.Providers, provider =>
+        var localProviders = AiProviderCatalog.Providers
+            .Where(provider => provider.Section == AiProviderSection.LocalServers)
+            .ToArray();
+        Assert.All(localProviders, provider =>
         {
             Assert.Equal("http", provider.Protocol);
             Assert.True(AiProviderCatalog.IsLoopback(new AiProviderSettings { Address = provider.Address }),
                 provider.Id);
         });
-        Assert.Contains(AiProviderCatalog.Providers, provider => provider.Id == "colibri");
-        Assert.Contains(AiProviderCatalog.Providers, provider => provider.Id == "llamacpp");
-        Assert.Contains(AiProviderCatalog.Providers, provider => provider.Id == "ollama");
-        Assert.DoesNotContain(AiProviderCatalog.Providers, provider => provider.Id == "lmstudio");
-        Assert.DoesNotContain(AiProviderCatalog.Providers, provider => provider.Id == "openai");
+        Assert.Contains(localProviders, provider => provider.Id == "colibri");
+        Assert.Contains(localProviders, provider => provider.Id == "llamacpp");
+        Assert.Contains(localProviders, provider => provider.Id == "ollama");
+        Assert.DoesNotContain(localProviders, provider => provider.Id == "lmstudio");
+        Assert.DoesNotContain(localProviders, provider => provider.Id == "openai");
     }
 
     [Fact]
@@ -89,6 +165,14 @@ public sealed class AiProviderCatalogTests
         {
             Assert.InRange(provider.Monogram.Length, 1, 3);
             Assert.Matches("^[A-Za-z]+$", provider.Monogram);
+            if (provider.Section == AiProviderSection.CloudProviders)
+            {
+                Assert.StartsWith("lobe:", provider.IconKey);
+                using var icon = ProviderIconLoader.OpenPng(provider.IconKey, darkTheme: false);
+                Assert.NotNull(icon);
+                return;
+            }
+
             if (provider.Id is "colibri" or "jan" or "ollama" or "llamacpp" or "vllm")
             {
                 Assert.Equal("llm-backend:" + provider.Id, provider.IconKey);

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Presentation.Plugins;
 using Xunit;
@@ -26,6 +27,18 @@ public sealed class AiProviderApiKeyHelpTests
                 $"Unexpected scheme for {provider.Id}: {uri.Scheme}");
             Assert.True(ExternalLinkLauncher.IsLaunchable(provider.ApiKeyHelpUrl));
         });
+    }
+
+    [Fact]
+    public void Catalog_CloudProvidersDocumentApiKeyAcquisition()
+    {
+        Assert.All(AiProviderCatalog.Providers.Where(provider =>
+                provider.Section == AiProviderSection.CloudProviders),
+            provider =>
+            {
+                Assert.NotNull(provider.ApiKeyHelpUrl);
+                Assert.True(ExternalLinkLauncher.IsLaunchable(provider.ApiKeyHelpUrl));
+            });
     }
 
     [Theory]
