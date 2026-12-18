@@ -1,8 +1,7 @@
 using System;
-using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 
-namespace SkyCD.Plugin.Ai.OpenAiCompatible;
+namespace SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 
 /// <summary>
 /// Maps the provider's fixed failure messages to the shared machine-readable reason so the
