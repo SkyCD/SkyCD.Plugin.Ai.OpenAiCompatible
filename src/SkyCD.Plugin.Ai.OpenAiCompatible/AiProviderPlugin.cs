@@ -16,6 +16,7 @@ using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence.Exceptions;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible;
