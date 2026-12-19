@@ -53,7 +53,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         var window = ShowView(new AiProviderSettingsView(viewModel));
         try
         {
-            var port = Assert.Single(window.GetVisualDescendants().OfType<SkyNumericUpDown>());
+            var port = Assert.Single(window.GetVisualDescendants().OfType<NumericUpDownControl>());
             Assert.Equal(viewModel.AiProviderPort, port.Value);
 
             port.Value = 8080;
