@@ -1,3 +1,5 @@
+using SkyCD.Runtime.Environments.Providers.Python;
+using IRuntimeManager = SkyCD.Runtime.Environments.Management.IRuntimeManager;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -36,13 +38,10 @@ internal static class AiProviderServerLauncher
         {
             if (usePortable)
             {
-                executable = runtimes is null
-                    ? FindOnPath(OperatingSystem.IsWindows() ? "python" : "python3")
-                    : await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, cancellationToken: cancellationToken);
+                executable = runtimes is null ? null
+                    : await runtimes.ResolveRuntimePathAsync(typeof(PythonRuntimeProvider), cancellationToken: cancellationToken);
                 if (executable is null)
-                    return runtimes is null
-                        ? "Python was not found on PATH. Colibri needs Python to start its server."
-                        : "Colibri needs Python to start its server. Check the selected runtime in SkyCD Options.";
+                    return "Colibri needs Python to start its server. Check the selected runtime in SkyCD Options.";
             }
             if (executable is null)
             {
