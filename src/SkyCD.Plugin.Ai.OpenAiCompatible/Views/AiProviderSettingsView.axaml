@@ -129,7 +129,7 @@
                 <TextBlock Grid.Column="2"
                            Text="{i18n:Translate core.window.general.port}"
                            VerticalAlignment="Center" />
-                <input:SkyNumericUpDown Grid.Column="3"
+                <input:NumericUpDownControl Grid.Column="3"
                                         Minimum="1" Maximum="65535"
                                         AutomationProperties.Name="{i18n:Translate core.window.general.port}"
                                         Value="{Binding AiProviderPort}" />
