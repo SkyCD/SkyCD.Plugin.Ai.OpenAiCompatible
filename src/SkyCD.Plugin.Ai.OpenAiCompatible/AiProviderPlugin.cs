@@ -1,4 +1,4 @@
-using IRuntimeManager = SkyCD.Runtime.Environments.Management.IRuntimeManager;
+using SkyCD.Runtime.Environments.Management;
 using System;
 using System.Collections.Generic;
 using System.IO;
