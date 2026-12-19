@@ -1,6 +1,7 @@
+using SkyCD.Runtime.Environments.Attributes;
+using SkyCD.Runtime.Environments.Providers.Python;
 using SkyCD.SDK.Attributes;
-using SkyCD.SDK.Services;
 
 [assembly: PluginId("skycd.ai-provider")]
 [assembly: MinHostVersion("3.0.0")]
-[assembly: RequiresRuntime(RuntimeKind.Python)]
+[assembly: RequiresRuntime(typeof(PythonRuntimeProvider))]

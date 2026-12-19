@@ -1,3 +1,4 @@
+using SkyCD.Runtime.Environments.Management;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,10 +39,10 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
 
     private readonly ITranslationService? translations;
 
-    public AiProviderPlugin(ILogger logger, ITranslationService? translations = null, IRuntimeManager? runtimes = null)
+    public AiProviderPlugin(ILogger logger, IRuntimeManager runtimes, ITranslationService? translations = null)
         : this(DefaultConfigurationPath(), logger: logger, translations: translations,
             providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SkyCD", "ai-provider-installations"), runtimes: runtimes)
+                "SkyCD", "ai-provider-installations"), runtimes: runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
     {
     }
 
