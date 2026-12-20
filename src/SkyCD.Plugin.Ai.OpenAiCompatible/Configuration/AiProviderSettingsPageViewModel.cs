@@ -30,7 +30,6 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     private const string ProviderGroupsKey = "plugins.ai.openaicompatible.window.options.provider_groups.";
     private const string CloudModelsKey = "plugins.ai.openaicompatible.window.options.cloud_models.";
     private readonly AiProviderPlugin plugin;
-    private readonly IReadOnlyDictionary<string, string?> currentSettings;
     private readonly CancellationTokenSource lifetime = new();
     private AiProviderSettings savedSettings = new();
     private bool applying;
@@ -39,11 +38,9 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
     private Task modelDiscoveryTask = Task.CompletedTask;
     private string? lastAutoDiscoveryKey;
 
-    public AiProviderSettingsPageViewModel(AiProviderPlugin plugin,
-        IReadOnlyDictionary<string, string?> currentSettings)
+    public AiProviderSettingsPageViewModel(AiProviderPlugin plugin)
     {
         this.plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
-        this.currentSettings = currentSettings ?? new Dictionary<string, string?>();
 
         foreach (var provider in plugin.Providers)
         {
@@ -141,21 +138,37 @@ public sealed partial class AiProviderSettingsPageViewModel : ObservableObject, 
 
     public bool ShowApiKeyHelp => IsLaunchable(ApiKeyHelpUrl);
 
-    /// <summary>Validates the draft, persists it through the plugin and returns the host's save outcome.</summary>
-    public PluginConfigurationResult Accept()
+    public bool IsChanged => BuildSettings(savedSettings.Enabled) != savedSettings;
+
+    public bool Validate()
     {
         try
         {
             ValidateAddress();
-            plugin.SaveSettings(BuildSettings(enabled: true));
+            AiProviderSettingsValidator.Validate(BuildSettings(enabled: true), requireEnabled: false);
             AlertMessage = string.Empty;
-            return new PluginConfigurationResult { Success = true, Settings = currentSettings };
+            return true;
         }
         catch (Exception exception) when (IsProviderFailure(exception))
         {
-            var display = plugin.DescribeFailure(exception);
-            AlertMessage = display;
-            return new PluginConfigurationResult { Success = false, Error = display };
+            AlertMessage = plugin.DescribeFailure(exception);
+            return false;
+        }
+    }
+
+    public void Commit()
+    {
+        try
+        {
+            var updated = BuildSettings(enabled: true);
+            plugin.SaveSettings(updated);
+            savedSettings = updated;
+            AlertMessage = string.Empty;
+        }
+        catch (Exception exception) when (IsProviderFailure(exception))
+        {
+            AlertMessage = plugin.DescribeFailure(exception);
+            throw;
         }
     }
 

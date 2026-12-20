@@ -35,8 +35,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
     public void Dispose() => workspace.Dispose();
 
     private AiProviderSettingsPageViewModel CreatePageViewModel() =>
-        new(new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json")),
-            new System.Collections.Generic.Dictionary<string, string?>());
+        new(new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json")));
 
     private static Window ShowView(Control content)
     {
@@ -172,7 +171,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
         try
         {
             var plugin = new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json"));
-            Assert.Equal(title, Assert.Single(plugin.Configurations).Title);
+            Assert.Equal(title, Assert.Single(plugin.ConfigurationPages).Value.Title);
 
             var actions = new[] { "DetectProviderButton", "InstallProviderButton", "UpdateProviderButton", "UninstallProviderButton" }
                 .Select(name => Assert.IsType<Button>(view.FindControl<Button>(name))).ToArray();
@@ -205,7 +204,7 @@ public sealed class AiProviderSettingsViewTests : IDisposable
     {
         var plugin = new AiProviderPlugin(Path.Combine(workspace.Root, "provider.json"));
         var location = Directory.CreateDirectory(Path.Combine(plugin.ProviderInstallRoot, "ollama")).FullName;
-        using var viewModel = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>())
+        using var viewModel = new AiProviderSettingsPageViewModel(plugin)
         {
             AiProviderAddress = "127.0.0.2",
             AiProviderPort = 12345,
