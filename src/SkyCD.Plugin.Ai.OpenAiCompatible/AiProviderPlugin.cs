@@ -39,59 +39,62 @@ public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
 
     private readonly ITranslationService? translations;
 
-    public AiProviderPlugin(ILogger logger, IRuntimeManager runtimes, ITranslationService? translations = null)
+    public AiProviderPlugin(ILogger logger, IRuntimeManager runtimes, ITranslationService? translations = null, IUserInterfaceService? userInterface = null)
         : this(DefaultConfigurationPath(), logger: logger, translations: translations,
             providerInstallRoot: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SkyCD", "ai-provider-installations"), runtimes: runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
+                "SkyCD", "ai-provider-installations"), runtimes: runtimes ?? throw new ArgumentNullException(nameof(runtimes)), userInterface: userInterface)
     {
     }
 
     internal AiProviderPlugin(string configurationPath, HttpClient? httpClient = null, ILogger? logger = null,
-        ITranslationService? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null)
+        ITranslationService? translations = null, string? providerInstallRoot = null, IRuntimeManager? runtimes = null, IUserInterfaceService? userInterface = null)
     {
         store = new AiProviderSettingsStore(configurationPath);
         ProviderInstallRoot = providerInstallRoot ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "ai-provider-installations");
         client = new AiProviderClient(httpClient, logger);
         this.translations = translations;
         this.runtimes = runtimes;
+        ConfigurationPages = new Dictionary<string, IPluginConfigurationPage> { [SettingsConfigurationId] = new OptionsPage(this, userInterface) };
     }
 
     internal string ProviderInstallRoot { get; }
 
     public IReadOnlyList<AiProviderChoice> Providers => AiProviderCatalog.Providers;
 
-    /// <inheritdoc />
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(SettingsConfigurationId, LocalizationService.Current.Get(SettingsTitleKey),
-            Group: LocalizationService.Current.Get(HostTextKeys.AiGroup), Order: -10)];
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages { get; }
 
-    /// <inheritdoc />
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default)
+    private sealed class OptionsPage(AiProviderPlugin plugin, IUserInterfaceService? userInterface) : IPluginConfigurationPage
     {
-        ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!request.ConfigurationId.Equals(SettingsConfigurationId, StringComparison.OrdinalIgnoreCase))
+        public string Title => LocalizationService.Current.Get(SettingsTitleKey);
+        public string Group => LocalizationService.Current.Get(HostTextKeys.AiGroup);
+        public int Order => -10;
+        public Task OpenAsync(CancellationToken cancellationToken = default) =>
+            userInterface?.AvailableConfigurationPages.TryGetValue($"plugin:skycd.ai-provider/{SettingsConfigurationId}", out var page) == true
+                ? page.OpenAsync(cancellationToken) : Task.CompletedTask;
+        public Task<IPluginConfigurationPageInstance> CreatePageAsync(CancellationToken cancellationToken = default)
         {
-            var error = $"Unsupported configuration '{request.ConfigurationId}'.";
-            return Task.FromResult(new PluginConfigurationPage(
-                () => new TextBlock
-                {
-                    Text = error,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                _ => Task.FromResult(new PluginConfigurationResult { Success = false, Error = error })));
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<IPluginConfigurationPageInstance>(new Instance(new AiProviderSettingsPageViewModel(plugin)));
         }
+    }
 
-        var viewModel = new AiProviderSettingsPageViewModel(this, request.CurrentSettings);
-        return Task.FromResult(new PluginConfigurationPage(
-            () => new AiProviderSettingsView(viewModel),
-            token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return Task.FromResult(viewModel.Accept());
-            },
-            () => viewModel.Dispose()));
+    private sealed class Instance(AiProviderSettingsPageViewModel viewModel) : IPluginConfigurationPageInstance
+    {
+        private AiProviderSettingsView? view;
+        public object Content => view ??= new AiProviderSettingsView(viewModel);
+        public bool IsChanged => viewModel.IsChanged;
+        public Task<bool> ValidateAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(viewModel.Validate());
+        }
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            viewModel.Commit();
+            return Task.CompletedTask;
+        }
+        public void Dispose() => viewModel.Dispose();
     }
 
     public AiProviderSettings GetSettings() => store.Read();

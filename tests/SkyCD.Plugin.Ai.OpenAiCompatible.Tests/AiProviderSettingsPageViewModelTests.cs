@@ -31,12 +31,12 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     {
         var plugin = CreatePlugin();
 
-        var configuration = Assert.Single(plugin.Configurations);
+        var configuration = Assert.Single(plugin.ConfigurationPages);
 
-        Assert.Equal(AiProviderPlugin.SettingsConfigurationId, configuration.ConfigurationId);
-        Assert.Equal(LocalizationService.Current.Get(AiProviderPlugin.SettingsTitleKey), configuration.Title);
-        Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), configuration.Group);
-        Assert.Equal(-10, configuration.Order);
+        Assert.Equal(AiProviderPlugin.SettingsConfigurationId, configuration.Key);
+        Assert.Equal(LocalizationService.Current.Get(AiProviderPlugin.SettingsTitleKey), configuration.Value.Title);
+        Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), configuration.Value.Group);
+        Assert.Equal(-10, configuration.Value.Order);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
             Enabled = true
         });
 
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         Assert.Equal(AiProviderCatalog.Providers.Count, page.AiProviders.Count);
         Assert.Equal("ollama", page.SelectedAiProvider?.Id);
@@ -70,7 +70,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void ProviderPicker_GroupsProvidersIntoLocalCloudAndOthersSections()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
         var localServers = LocalizationService.Current.Get(
             "plugins.ai.openaicompatible.window.options.provider_groups.local_servers");
         var cloudProviders = LocalizationService.Current.Get(
@@ -99,7 +99,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void ProviderPicker_RebuildsSectionsWhenProvidersChange()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.AiProviders.Clear();
         page.AiProviders.Add(new AiProviderChoice("only", "Only", "http", "127.0.0.1", 9, null, false,
@@ -122,7 +122,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void SelectingProvider_AppliesPresetDefaultsAndEndpoint()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "ollama");
 
@@ -138,7 +138,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void SelectingProviderWithoutDefaults_ClearsModelAndDisablesServer()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "custom");
 
@@ -151,7 +151,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void EditingProtocolAddressAndPort_UpdatesTheEndpoint()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.AiProviderAddress = "192.168.1.50";
         page.AiProviderPort = 8000;
@@ -170,7 +170,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void Port_IsClampedToTheSupportedRange(int entered, int expected)
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.AiProviderPort = entered;
 
@@ -181,7 +181,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void ApiKeyHelp_FollowsProviderSelection()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "llamacpp");
 
@@ -200,7 +200,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void SelectingCloudProvider_AppliesPresetDefaultsAndRequestsAnApiKey()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
 
@@ -225,7 +225,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
             ? """{"data":[{"id":"z-model"},{"id":"a-model"}]}"""
             : """{"data":[{"id":"refreshed-model"}]}"""));
         var plugin = new AiProviderPlugin(configurationPath, new HttpClient(handler));
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
         Assert.Equal(0, handler.Calls);
@@ -261,7 +261,7 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
         var handler = new StubHandler(_ => Json("""{"error":{"message":"bad key"}}""",
             HttpStatusCode.Unauthorized));
         var plugin = new AiProviderPlugin(configurationPath, new HttpClient(handler));
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "openai");
         page.AiProviderApiKey = "bad-secret";
 
@@ -279,16 +279,16 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void Accept_PersistsEnabledSettingsAndKeepsHostSettings()
     {
         var plugin = CreatePlugin();
-        var current = new Dictionary<string, string?> { ["unrelated"] = "value" };
-        using var page = new AiProviderSettingsPageViewModel(plugin, current);
+        using var page = new AiProviderSettingsPageViewModel(plugin);
 
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "ollama");
         page.AiProviderModel = "custom-model";
 
-        var result = page.Accept();
-
-        Assert.True(result.Success);
-        Assert.Same(current, result.Settings);
+        Assert.True(page.IsChanged);
+        Assert.True(page.Validate());
+        Assert.False(plugin.GetSettings().Enabled);
+        page.Commit();
+        Assert.False(page.IsChanged);
         var saved = plugin.GetSettings();
         Assert.True(saved.Enabled);
         Assert.Equal("ollama", saved.ProviderId);
@@ -300,14 +300,11 @@ public sealed class AiProviderSettingsPageViewModelTests : IDisposable
     public void Accept_InvalidAddress_ReportsTheErrorWithoutSaving()
     {
         var plugin = CreatePlugin();
-        using var page = new AiProviderSettingsPageViewModel(plugin, new Dictionary<string, string?>());
+        using var page = new AiProviderSettingsPageViewModel(plugin);
         page.SelectedAiProvider = page.AiProviders.Single(provider => provider.Id == "ollama");
         page.AiProviderAddress = "http://127.0.0.1";
 
-        var result = page.Accept();
-
-        Assert.False(result.Success);
-        Assert.Equal(result.Error, page.AlertMessage);
+        Assert.False(page.Validate());
         Assert.True(page.ShowAlert);
         Assert.False(plugin.GetSettings().Enabled);
         Assert.False(File.Exists(configurationPath));

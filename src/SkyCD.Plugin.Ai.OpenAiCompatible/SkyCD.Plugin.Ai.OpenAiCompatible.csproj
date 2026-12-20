@@ -29,7 +29,7 @@
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.9</Version>
+        <Version>0.1.10</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Ai.Provider</RepositoryUrl>
