@@ -1,6 +1,6 @@
 using SkiaSharp;
 using Xunit;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Export;
 

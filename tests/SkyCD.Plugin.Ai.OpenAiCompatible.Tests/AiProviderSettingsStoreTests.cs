@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using Xunit;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.TestSupport;

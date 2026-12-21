@@ -15,7 +15,7 @@ using CommunityToolkit.Mvvm.Input;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.UI.Configuration;
 using SkyCD.UI.Controls.Selectors.MultiSelectDropdown;
 using SkyCD.UI.Localization;
 

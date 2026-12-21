@@ -3,7 +3,7 @@ using System.Linq;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Views;
 using Xunit;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible.Tests;
