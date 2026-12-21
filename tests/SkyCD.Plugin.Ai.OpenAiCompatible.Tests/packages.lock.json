@@ -837,6 +837,7 @@
           "Avalonia": "[12.1.6, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "DryIoc.dll": "[5.4.3, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
           "SkiaSharp": "[3.119.4, )",
           "SkyCD.Media.Imaging": "[0.1.0, )",
           "SkyCD.Resource.Icons.LlmBackends": "[0.2.3, )",
