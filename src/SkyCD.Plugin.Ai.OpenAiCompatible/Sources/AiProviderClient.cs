@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
@@ -208,14 +208,14 @@ public sealed class AiProviderClient
         timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         try
         {
-            logger?.Log(PluginLogLevel.Debug, "Sending an AI provider request.");
+            logger?.LogDebug("Sending an AI provider request.");
             using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                 timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                if (logger is { } warningLogger && warningLogger.IsEnabled(PluginLogLevel.Warning))
+                if (logger is { } warningLogger && warningLogger.IsEnabled(LogLevel.Warning))
                 {
-                    warningLogger.Log(PluginLogLevel.Warning, $"The AI provider returned HTTP {(int)response.StatusCode}.");
+                    warningLogger.LogWarning("The AI provider returned HTTP {StatusCode}.", (int)response.StatusCode);
                 }
 
                 var detail = await ReadBoundedAsync(response.Content, MaximumErrorBytes, timeout.Token)
@@ -225,17 +225,17 @@ public sealed class AiProviderClient
             }
 
             var payload = await ReadBoundedAsync(response.Content, MaximumResponseBytes, timeout.Token).ConfigureAwait(false);
-            logger?.Log(PluginLogLevel.Debug, "Received an AI provider response.");
+            logger?.LogDebug("Received an AI provider response.");
             return payload;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            logger?.Log(PluginLogLevel.Warning, "The AI provider request timed out.");
+            logger?.LogWarning("The AI provider request timed out.");
             throw new AiProviderTimeoutException();
         }
         catch (HttpRequestException exception)
         {
-            logger?.Log(PluginLogLevel.Warning, "The AI provider could not be reached.");
+            logger?.LogWarning("The AI provider could not be reached.");
             throw new AiProviderUnreachableException(exception.Message);
         }
     }

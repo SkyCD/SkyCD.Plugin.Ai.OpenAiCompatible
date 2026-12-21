@@ -13,7 +13,7 @@ using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Views;
 using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
