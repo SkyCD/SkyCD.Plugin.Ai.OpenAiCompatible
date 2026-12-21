@@ -1,5 +1,5 @@
 using Xunit;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Configuration;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;

@@ -4,8 +4,15 @@ exceptions:
   sky_cd:
     plugin:
       ai:
-        provider:
+        open_ai_compatible:
           exceptions:
+            ai_authentication_required_exception: "AI paslaugai reikalinga autentifikacija."
+            ai_empty_result_exception: "AI paslauga negrąžino naudingo teksto."
+            ai_network_unreachable_exception: "Nepavyko pasiekti AI paslaugos."
+            ai_rate_limited_exception: "AI paslauga pranešė apie naudojimo arba užklausų dažnio apribojimą."
+            ai_request_rejected_exception: "AI paslauga atmetė užklausą."
+            ai_timed_out_exception: "Baigėsi AI užklausos laukimo laikas."
+            ai_unknown_failure_exception: "AI užklausa nepavyko."
             ai_provider_http_failure_exception: "DI teikėjas grąžino HTTP klaidą."
             ai_provider_response_too_large_exception: "Teikėjo atsakymas viršijo dydžio ribą."
             ai_provider_timeout_exception: "Baigėsi teikėjo užklausos laukimo laikas."

@@ -1,4 +1,4 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,8 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using SkyCD.SDK.Localization;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
@@ -80,7 +79,7 @@ public sealed class LoggerInjectionTests
     {
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) { }
 
-        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Localization.AutomaticTranslation.ConfiguredAutomaticTranslator>
             ConfiguredAutomaticTranslators => [];
 
         public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,

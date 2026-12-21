@@ -7,7 +7,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Services;
+
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources.Ollama;
 

@@ -1,6 +1,6 @@
 using System.IO;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+
 using SkyCD.TestSupport;
 using Xunit;
 

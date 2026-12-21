@@ -12,12 +12,13 @@ using SkyCD.Plugin.Ai.OpenAiCompatible.Exceptions;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Models;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Sources;
 using SkyCD.Plugin.Ai.OpenAiCompatible.Views;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.UI.Configuration;
 using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence.Exceptions;
+using SkyCD.SDK.UI;
+using SkyCD.SDK.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence.Models;
+using SkyCD.SDK.ArtificialIntelligence.Exceptions;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.OpenAiCompatible;
@@ -25,7 +26,7 @@ namespace SkyCD.Plugin.Ai.OpenAiCompatible;
 /// <summary>
 /// Exposes an OpenAI-compatible service configured by the user.
 /// </summary>
-public sealed class AiProviderPlugin : IArtifactIntelligentServicesProvider,
+public sealed class AiProviderPlugin : IArtifactIntelligentServicesProviderCapability,
     IPluginConfigurationCapability
 {
     /// <summary>Configuration page that edits the provider connection.</summary>

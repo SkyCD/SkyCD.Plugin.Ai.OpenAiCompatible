@@ -4,8 +4,15 @@ exceptions:
   sky_cd:
     plugin:
       ai:
-        provider:
+        open_ai_compatible:
           exceptions:
+            ai_authentication_required_exception: "The AI service requires authentication."
+            ai_empty_result_exception: "The AI service returned no usable text."
+            ai_network_unreachable_exception: "The AI service could not be reached."
+            ai_rate_limited_exception: "The AI service reported a usage or rate limit."
+            ai_request_rejected_exception: "The AI service rejected the request."
+            ai_timed_out_exception: "The AI request timed out."
+            ai_unknown_failure_exception: "The AI request failed."
             ai_provider_http_failure_exception: "The AI provider returned an HTTP error."
             ai_provider_response_too_large_exception: "The provider response exceeded the size limit."
             ai_provider_timeout_exception: "The provider request timed out."
