@@ -30,7 +30,7 @@
         <PackageReference Include="SkiaSharp" Version="3.119.4" />
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.11</Version>
+        <Version>0.1.12</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Ai.Provider</RepositoryUrl>
@@ -50,5 +50,8 @@
               CopyToOutputDirectory="PreserveNewest" Condition="'$(PkgSkyCD_Resource_Icons_Lobe)' != ''" />
         <None Update="ZstdSharp.NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="../../third-party-licenses/**" Pack="true" PackagePath="third-party-licenses/" />
     </ItemGroup>
 </Project>
